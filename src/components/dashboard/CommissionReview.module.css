@@ -1,0 +1,189 @@
+.board button,
+.board summary,
+.board a {
+  cursor: pointer;
+}
+.board button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.board :focus-visible {
+  outline: 2px solid #0073ea;
+  outline-offset: 3px;
+}
+.toolbar, .toolbar > button, .download {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.toolbar { gap: 12px 22px; min-width: 0; }
+.board { min-width: 0; font-size: 14px; }
+.download {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: #1e293b;
+  font-weight: 500;
+}
+.download:hover { background: #f8fafc; }
+.toolbar label,
+.detail label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.board input:not([type="checkbox"]),
+.board select,
+.toolbar > button,
+.detail button {
+  border: 1px solid #c7cbd7;
+  border-radius: 5px;
+  padding: 6px 10px;
+  max-width: 100%;
+}
+.toolbar details[open] label {
+  display: flex;
+  margin-top: 8px;
+}
+.summaryPanel.summaryPanel { overflow: visible; }
+.exports {
+  position: relative;
+}
+.exports > div {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  background: white;
+  border: 1px solid #d0d4e4;
+  border-radius: 6px;
+  padding: 8px;
+  box-shadow: 0 4px 15px #2222;
+  width: 220px;
+}
+.exports button {
+  display: block;
+  text-align: left;
+  padding: 8px;
+}
+.columns { background: #f8fafc; color: #64748b; font-size: 11px; font-weight: 600; }
+.projectRow,
+.columns {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 2fr) minmax(75px, 1fr) minmax(
+      95px,
+      1fr
+    ) minmax(110px, 1fr);
+  gap: 16px;
+  padding: 10px 14px;
+}
+.projectRow {
+  list-style: none;
+  border-bottom: 1px solid #e6e9ef;
+}
+.projectRow::-webkit-details-marker {
+  display: none;
+}
+.projectRow:hover {
+  background: #f6f8fb;
+}
+.projectName {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.projectName svg {
+  flex: none;
+}
+.project[open] .projectName svg {
+  transform: rotate(90deg);
+}
+.projectName small {
+  display: block;
+}
+.amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.state {
+  border-left: 3px solid #647aa0;
+  padding-left: 10px;
+}
+.detail {
+  background: #fafbfc;
+  display: grid;
+  gap: 12px;
+  padding: 18px clamp(12px, 3vw, 36px);
+  border-bottom: 1px solid #d0d4e4;
+  overflow-wrap: anywhere;
+}
+.detail h4 {
+  font-size: 16px;
+  font-weight: 650;
+  margin-top: 8px;
+}
+.facts,
+.labor,
+.payee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  margin: 0;
+}
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+.detail a {
+  color: #005fb8;
+  text-decoration: underline;
+}
+.detail button {
+  justify-self: start;
+}
+@media (max-width: 640px) {
+  .columns {
+    display: none;
+  }
+  .projectRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+  }
+  .projectName {
+    grid-column: 1;
+  }
+  .projectRow > .amount {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .projectRow > :nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
+    padding-left: 24px;
+  }
+  .state {
+    justify-self: end;
+  }
+  .download { min-height: 44px; }
+}
+.detail { background:#fff; padding:20px clamp(16px,3vw,36px) 26px; gap:10px; }
+.detail h4 { border-top:1px solid #e1e5eb; padding-top:18px; margin-top:10px; }
+.detail h4:first-child { border:0; padding-top:0; margin-top:0; }
+.facts { gap:16px 36px; }
+.facts dt, .payee label, .detail .note { font-size:13px; color:#465568; }
+.detail .payee { display:grid; grid-template-columns:minmax(115px,2fr) minmax(85px,1fr) auto; gap:10px; align-items:end; max-width:600px; }
+.detail .payee label, .detail .note { display:grid; gap:5px; }
+.detail .note { width:min(600px,100%); }
+.detail .note textarea, .detail .payee input { width:100%; min-width:0; border:1px solid #cbd5e1; background:white; border-radius:8px; padding:8px 10px; color:#172032; }
+.detail .payee button { color:#913b39; }
+.labor { max-width:600px; padding:9px 0; border-bottom:1px solid #e6e8ec; }
+.evidence, .review { display:grid; align-content:start; gap:12px; min-width:0; }
+.review { border-top:1px solid #dce2e9; padding-top:18px; }
+@media (min-width:1000px) {
+  .detail { grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:32px; }
+  .review { border-top:0; border-left:1px solid #dce2e9; padding:0 0 0 28px; }
+}

@@ -1,0 +1,11 @@
+import { withPageAcl } from "@/lib/dashboard-acl-guard";
+import { NextResponse } from "next/server";
+import { customerActor,customerError } from "@/lib/customers-route";
+import { canManageEstimatorCatalog,createCatalogProduct,listCatalogCategories,listCatalogFacets,listCatalogProducts,listCatalogSubcategories,listEstimatorPresets } from "@/lib/estimator-store";
+
+async function aclOriginalGET(request){const actor=await customerActor();if(!actor)return NextResponse.json({error:"Unauthorized"},{status:401});try{const url=new URL(request.url),canManage=await canManageEstimatorCatalog(actor),includeInactive=canManage&&url.searchParams.get("inactive")==="1";if(url.searchParams.get("view")==="categories"){const category=url.searchParams.get("category")||"",facets=await listCatalogFacets({includeInactive}),categorySubcategories=category?await listCatalogSubcategories({category,includeInactive}):[];return NextResponse.json({ok:true,...facets,categories:await listCatalogCategories({includeInactive}),subcategories:categorySubcategories,canManage});}const result=await listCatalogProducts({query:url.searchParams.get("q")||"",category:url.searchParams.get("category")||"",subcategory:url.searchParams.get("subcategory")||"",manufacturer:url.searchParams.get("manufacturer")||"",includeInactive,limit:url.searchParams.get("limit")||50,offset:url.searchParams.get("offset")||0});const presets=url.searchParams.get("presets")==="1"?await listEstimatorPresets():undefined;return NextResponse.json({ok:true,...result,...(presets?{presets}:{}),canManage});}catch(error){return customerError(error);}}
+async function aclOriginalPOST(request){const actor=await customerActor();if(!actor)return NextResponse.json({error:"Unauthorized"},{status:401});if(!await canManageEstimatorCatalog(actor))return NextResponse.json({error:"Catalog management requires administrator access."},{status:403});try{return NextResponse.json({ok:true,item:await createCatalogProduct(await request.json(),actor.id)},{status:201});}catch(error){return customerError(error);}}
+
+export const GET = withPageAcl("/api/dashboard/catalog", "GET", aclOriginalGET);
+
+export const POST = withPageAcl("/api/dashboard/catalog", "POST", aclOriginalPOST);

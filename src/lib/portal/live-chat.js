@@ -394,7 +394,7 @@ export async function createOrResumeConversation({
       UPDATE live_chat_conversations
       SET
         session_id = CASE
-          WHEN ${normalizedSessionId || null} IS NULL THEN session_id
+          WHEN ${normalizedSessionId || null}::text IS NULL THEN session_id
           ELSE ${normalizedSessionId || null}
         END,
         visitor_name = ${normalizedVisitorName},

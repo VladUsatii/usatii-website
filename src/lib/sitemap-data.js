@@ -4,6 +4,7 @@ import { getAllCaseStudySlugs } from "@/lib/case-studies";
 import { isHiddenPublicPath } from "./public-route-visibility";
 import { roles } from "@/lib/careers/roles";
 import { dartPages, dartHref } from "./dart/content";
+import { publishedCapabilities } from "./capabilities/registry";
 import { events } from "@/lib/events";
 
 export function getSitemapPriority(path) {
@@ -36,6 +37,8 @@ export async function getCanonicalSitemapPaths() {
     ...caseStudyRoutes,
     "/emergency-management",
     "/software/enterprise-ai",
+    "/resources",
+    ...publishedCapabilities.map(({ href }) => href),
     ...dartPages.map(({ slug }) => dartHref(slug)),
     "/documentation",
     "/documentation/bootcamp",

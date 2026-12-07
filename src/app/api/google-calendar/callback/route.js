@@ -1,0 +1,4 @@
+import { NextResponse } from "next/server";
+import { completeGoogleCalendarAuthorization } from "@/lib/google-calendar-sync";
+
+export async function GET(request){const state=request.nextUrl.searchParams.get("state"),code=request.nextUrl.searchParams.get("code"),error=request.nextUrl.searchParams.get("error");if(error)return NextResponse.redirect(new URL(`/dashboard?tab=appointments-calendar&googleCalendar=${encodeURIComponent(error)}`,request.url));try{await completeGoogleCalendarAuthorization({state,code});return NextResponse.redirect(new URL("/dashboard?tab=appointments-calendar&googleCalendar=connected",request.url));}catch(callbackError){return NextResponse.redirect(new URL(`/dashboard?tab=appointments-calendar&googleCalendar=${encodeURIComponent(String(callbackError.message||"failed"))}`,request.url));}}

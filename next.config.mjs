@@ -1,7 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   devIndicators: false,
+  serverExternalPackages: ['playwright', '@ffmpeg-installer/ffmpeg'],
   outputFileTracingIncludes: {
+    '/api/**/automations/**': ['./src/lib/automations/runtime/**/*', './node_modules/@jitl/**/*', './node_modules/quickjs-emscripten-core/**/*', './node_modules/@bjorn3/browser_wasi_shim/**/*'],
     '/api/site-search': ['./src/app/**/page.js', './src/app/**/page.jsx', './public/case-studies/*.md'],
   },
   async redirects() {

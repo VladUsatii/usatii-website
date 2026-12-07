@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="350" viewBox="0 0 640 350" role="img" aria-labelledby="title desc">
+  <title id="title">Trace a client handoff to its records</title>
+  <desc id="desc">The assistant finds the Northstar onboarding record. The estimate was accepted and the agreement was saved. The signature is still outstanding, so the handoff reports an incomplete sales package.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="m1 1 6 3-6 3" fill="none" stroke="#698475" stroke-width="1.2"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="638" height="348" rx="12" fill="#fafcfb" stroke="#dce5de"/>
+  <g stroke="#91a598" stroke-width="1.5" fill="none" marker-end="url(#arrow)">
+    <path d="M320 85v32H120v28"/>
+    <path d="M320 85v60"/>
+    <path d="M320 85v32h200v28"/>
+    <path d="M120 225v24h200v23"/>
+    <path d="M320 225v47"/>
+    <path d="M520 225v24H320v23"/>
+  </g>
+  <g stroke="#c5d3c9">
+    <rect x="149" y="25" width="342" height="60" rx="6" fill="#edf4ee"/>
+    <rect x="29" y="145" width="182" height="80" rx="6" fill="white"/>
+    <rect x="229" y="145" width="182" height="80" rx="6" fill="white"/>
+    <rect x="429" y="145" width="182" height="80" rx="6" fill="#fbf6e9" stroke="#d9cba6"/>
+    <rect x="120" y="272" width="400" height="52" rx="6" fill="#edf4ee"/>
+  </g>
+  <g text-anchor="middle" font-family="Inter, system-ui, sans-serif" fill="#252d27">
+    <text x="320" y="62" font-size="20">Client onboarding · Northstar</text>
+    <g font-size="19" font-weight="500">
+      <text x="120" y="179">Estimate</text>
+      <text x="320" y="179">Agreement</text>
+      <text x="520" y="179">Signature</text>
+      <text x="320" y="305">Handoff · signature outstanding</text>
+    </g>
+    <g font-size="16" fill="#53645a">
+      <text x="120" y="204">Accepted revision 2</text>
+      <text x="320" y="204">Agreement on file</text>
+      <text x="520" y="204" fill="#725b25">Awaiting signature</text>
+    </g>
+  </g>
+</svg>

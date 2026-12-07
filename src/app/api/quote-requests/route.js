@@ -1,3 +1,4 @@
+import { after } from 'next/server';
 import { sendLeadNotification } from '@/lib/portal/resend';
 import { getQuoteQuality } from '@/lib/quote-quality';
 import { NextResponse } from 'next/server';
@@ -97,6 +98,21 @@ export async function POST(request) {
       originPath,
       source,
       urgency: requestedUrgency,
+    });
+
+    after(async () => {
+      try {
+        const { queueWebsiteInquiries } = await import('@/lib/automations/website-inquiries');
+        const { ensureAutomationsSchema } = await import('@/lib/automations/store');
+        await ensureAutomationsSchema();
+        const { queued } = await queueWebsiteInquiries();
+        if (!queued) return;
+        const { processAutomationRuns } = await import('@/lib/automations/worker');
+        await processAutomationRuns({ limit: 1 });
+      } catch {
+        // The saved inquiry remains discoverable by the scheduled worker.
+        console.error('Website inquiry automation will retry on the next worker tick.');
+      }
     });
 
     await sendLeadNotification({

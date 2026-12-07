@@ -26,6 +26,12 @@ function readEnvConnectionString() {
   return null;
 }
 
+export function portalDatabaseUrl() {
+  const connection = readEnvConnectionString();
+  if (!connection) throw new PortalDatabaseConfigError();
+  return connection.value;
+}
+
 function getSqlTag() {
   if (cachedSqlTag) return cachedSqlTag;
 

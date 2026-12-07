@@ -1,0 +1,157 @@
+[
+  {
+    "id": "ai-assistant",
+    "description": "Ask questions across business records and documents. Open the sources behind the answer and review proposed changes before they are applied.",
+    "figure": {
+      "src": "/capabilities/ai-assistant.svg",
+      "width": 640,
+      "height": 350,
+      "alt": "The assistant finds the Northstar onboarding record, checks the accepted estimate and saved agreement, and reports that a signature is still outstanding.",
+      "caption": "Illustrative client onboarding. The estimate is accepted and the agreement is on file. The signature is still outstanding."
+    },
+    "sections": [
+      {
+        "id": "workflow",
+        "title": "Find what is blocking a handoff",
+        "paragraphs": [
+          "A client services lead preparing to onboard Northstar asks, “What are we waiting on, and where can I verify it?” The assistant identifies the customer record and checks the saved estimate and agreement.",
+          "The estimate is accepted and the agreement is on file, but its signature is still outstanding. The lead can open the customer record to verify the status. If the same client has multiple engagements, the assistant can show the candidate records and the details that distinguish them."
+        ]
+      },
+      {
+        "id": "implementation",
+        "title": "Find the right record and open its sources",
+        "paragraphs": [
+          "In the REBUILDIT implementation, the customer lookup accepts separate clues such as a name, email address, phone number, or job name. It can match an exact email or normalize phone digits. The resolver scores candidates and returns the matching clues alongside the record or a list of choices.",
+          "The server controls which tools the assistant can call. Library searches run in the requesting employee’s context. Private Library attachments and other employees’ personal appointments are filtered out where those access rules apply. The conversation’s Sources checked panel can link back to the customer record.",
+          [
+            "If an employee asks to correct a record, the assistant can prepare a structured change for the ",
+            {
+              "label": "AI action approval queue",
+              "href": "/capabilities/ai-action-approvals"
+            },
+            ". The customer tool expects a record ID and the specific fields to update."
+          ]
+        ]
+      },
+      {
+        "id": "limitations",
+        "title": "Handle missing or conflicting evidence",
+        "paragraphs": [
+          "A signature request and a signed agreement are separate records of progress. If the client signed outside the system, the assistant may still report the signature as outstanding until staff add the signed record.",
+          "The Library text reader caps files at 10 MB and truncates extracted text at 120,000 characters. A scan with no extractable text needs visual inspection or OCR. A linked document can still be outdated, so the reviewer should check its revision before relying on it.",
+          [
+            "Permissions are only as useful as the access rules already in place. The ",
+            {
+              "label": "UK cross-government Copilot trial",
+              "href": "https://www.gov.uk/government/publications/microsoft-365-copilot-experiment-cross-government-findings-report"
+            },
+            " identified overly broad existing file access as a deployment concern. For a synced connector, test how quickly the assistant stops seeing a record after access is revoked."
+          ]
+        ]
+      },
+      {
+        "id": "verification",
+        "title": "Verify a handoff with two roles",
+        "paragraphs": [
+          "Create a sample customer engagement with an accepted estimate and an unsigned agreement. Add another engagement with a similar name. Ask an employee to identify the right record, open the evidence from the conversation, and report what is pending. Repeat as a restricted employee and check that the answer and source links respect that employee’s access. Save the signed agreement and ask again to verify that the answer reflects the new state.",
+          [
+            "The ",
+            {
+              "label": "REBUILDIT case study",
+              "href": "/case-studies/rebuildit-inc"
+            },
+            " documents one implementation. The ",
+            {
+              "label": "enterprise AI walkthrough",
+              "href": "/software/enterprise-ai"
+            },
+            " explains how the assistant fits into a broader operating system."
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-action-approvals",
+    "description": "Review the exact record and field changes an AI agent proposes. See how the system checks permissions and current values before applying an approved change.",
+    "figure": {
+      "src": "/capabilities/ai-action-approvals.svg",
+      "width": 640,
+      "height": 405,
+      "alt": "A reviewer sees the proposed status change for item 4186. On approval, the server reads the live item. A matching item is updated and read back. A changed item stops the write and needs a new review.",
+      "caption": "Illustrative approval for a live monday.com item. The write stops if the record changed after the proposal was prepared."
+    },
+    "sections": [
+      {
+        "id": "workflow",
+        "title": "Review a proposed record change",
+        "paragraphs": [
+          "An operations lead asks the assistant to move the Northstar launch from In review to Ready to launch. In the monday.com integration, the assistant reads the item and prepares a proposal. The review card shows the board, item, current value, and proposed value so the lead can approve or reject the change.",
+          "A teammate puts the launch on hold while the proposal is pending. When the lead approves, the server reads the item again, detects the change, and stops the write. The lead can request a fresh proposal based on the current record. The history shows the approval decision and the execution result separately."
+        ]
+      },
+      {
+        "id": "implementation",
+        "title": "Bind approval to a saved proposal",
+        "paragraphs": [
+          [
+            "The ",
+            {
+              "label": "operational AI assistant",
+              "href": "/capabilities/ai-assistant"
+            },
+            " prepares the change using the board ID, item ID, and column IDs returned by the integration. The server saves the requested values, the item’s update timestamp, and the prior values for the affected columns. The approve request identifies that saved proposal by ID."
+          ],
+          "Before writing, the executor checks Work Flow write access and validates the columns against the current board. This operation takes one item and up to 20 column values. It compares the live item’s update timestamp and the affected column values with what was saved for review. When those checks pass, it sends the update and reads the item back. The action history records the review decision separately from the execution result.",
+          [
+            "Rejecting a proposal leaves the item untouched. For supported permanent deletes, the interface routes the action through a dedicated delete confirmation. ",
+            {
+              "label": "OWASP’s guidance on excessive agency",
+              "href": "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/"
+            },
+            " describes why the application needs to enforce these controls at the point of action."
+          ]
+        ]
+      },
+      {
+        "id": "limitations",
+        "title": "Account for provider behavior and reviewer roles",
+        "paragraphs": [
+          [
+            "The monday.com check and write are separate API calls. An edit can still arrive between them. The connector uses the provider’s ",
+            {
+              "label": "column update mutation",
+              "href": "https://developer.monday.com/api-reference/docs/change-column-values"
+            },
+            ". A status change can trigger a separate automation, such as notifying a team or creating a follow-up task. If a timeout leaves the result uncertain, check the live item and its activity before resubmitting."
+          ],
+          [
+            "Use a writable status for the item. On multi-level boards, ",
+            {
+              "label": "monday.com’s status API",
+              "href": "https://developer.monday.com/api-reference/reference/status"
+            },
+            " can acknowledge an update to a parent’s calculated status without changing the value. Check the read-back against the reviewed value."
+          ],
+          [
+            "This review belongs to the employee’s conversation. If company policy requires a different person to authorize the change, define that separate reviewer and enforce it in the workflow. See how ",
+            {
+              "label": "DART handles independent approvals",
+              "href": "/dart/security-access#review"
+            },
+            " for an example of that control."
+          ]
+        ]
+      },
+      {
+        "id": "verification",
+        "title": "Test approval against a live change",
+        "paragraphs": [
+          "On a test board, approve a status update and compare the resulting item with the reviewed values. Repeat with a second proposal and edit the item from monday.com while the proposal is pending. Approving the stale proposal should leave the newer status in place. Confirm that the audit history shows the decision and the failed execution separately.",
+          "Repeat with a rejected proposal and with a user whose Work Flow write access was revoked after drafting. The test passes when the board records no write for either case and a fresh proposal is required after a detected conflict."
+        ]
+      }
+    ]
+  }
+]

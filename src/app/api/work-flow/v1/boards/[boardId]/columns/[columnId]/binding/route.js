@@ -1,0 +1,12 @@
+import { z } from "zod";
+import { withPageAcl } from "@/lib/dashboard-acl-guard";
+import { getActiveStaffSession } from "@/lib/staff-session";
+import { ensureWorkFlowTenant } from "@/lib/workflow-platform/store";
+import { createWorkFlowDomainBinding } from "@/lib/workflow-platform/domain-store";
+import { createWorkFlowComputedRelationBinding } from "@/lib/workflow-platform/computed-relation-store";
+import { workFlowError, workFlowSuccess } from "@/lib/workflow-platform/http";
+
+const domainSchema = z.object({ domainType: z.string().trim().min(1).max(100), fieldId: z.string().trim().min(1).max(100), writeMode: z.enum(["read_only", "command"]).optional(), writeCommand: z.string().trim().max(100).nullable().optional(), relationPath: z.array(z.record(z.string(), z.unknown())).max(10).optional(), freshnessSlaSeconds: z.number().int().min(1).max(2592000).optional(), config: z.record(z.string(), z.unknown()).optional() });
+const computedSchema = z.object({ bindingKind: z.enum(["mirror", "rollup"]), relationColumnId: z.string().uuid(), sourceColumnId: z.string().uuid(), aggregation: z.enum(["count", "count_unique", "sum", "average", "min", "max", "join"]).optional() });
+async function putHandler(request, { params }) { const correlationId = crypto.randomUUID(); try { const session = await getActiveStaffSession(); if (!session?.user) throw Object.assign(new Error("Authentication is required."), { code: "AUTHENTICATION_REQUIRED", status: 401 }); const context = await ensureWorkFlowTenant({ user: session.user }); const { boardId, columnId } = await params; const raw = await request.json(); const input = raw?.bindingKind ? computedSchema.parse(raw) : domainSchema.parse(raw); const result = input.bindingKind ? await createWorkFlowComputedRelationBinding({ context, boardId, columnId, input }) : await createWorkFlowDomainBinding({ context, boardId, columnId, input }); return workFlowSuccess(result, { correlationId }); } catch (error) { if (error instanceof z.ZodError) return workFlowError(Object.assign(new Error("The field binding is invalid."), { code: "VALIDATION_FAILED", status: 400, fieldErrors: error.issues.map((issue) => ({ field: issue.path.join("."), code: issue.code, message: issue.message })) }), correlationId); return workFlowError(error, correlationId); } }
+export const PUT = withPageAcl("/api/work-flow/v1/boards/:boardId/columns/:columnId/binding", "PUT", putHandler);

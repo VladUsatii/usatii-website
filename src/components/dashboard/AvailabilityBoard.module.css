@@ -1,0 +1,125 @@
+.board {
+  padding: 16px 24px;
+  min-width: 0;
+  width: 100%;
+}
+.board h2,
+.dialog h2 {
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+.actions,
+.controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.actions {
+  justify-content: space-between;
+}
+.controls,
+.lookup,
+.scroll {
+  margin-top: 16px;
+}
+.controls button,
+.scroll td button,
+.dialog button {
+  padding: 6px 10px;
+}
+.board input,
+.dialog input,
+.dialog select,
+.dialog textarea {
+  border: 1px solid #b9bfd0;
+  border-radius: 6px;
+  padding: 6px 8px;
+  background: white;
+  color: #252836;
+}
+.board input {
+  margin-left: 8px;
+}
+.lookup p {
+  margin-top: 8px;
+}
+.scroll {
+  overflow-x: auto;
+}
+.scroll table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+.scroll th,
+.scroll td {
+  border: 1px solid #d8dce5;
+  text-align: left;
+  padding: 8px;
+}
+.scroll th {
+  font-weight: 600;
+}
+.scroll .section {
+  background: #eef0f6;
+}
+.scroll .free,
+.scroll .partial,
+.scroll .full {
+  padding: 0;
+  text-align: center;
+}
+.free {
+  background: #ddf3e6;
+  color: #195a35;
+}
+.partial {
+  background: #fff1c9;
+  color: #6a480a;
+}
+.full {
+  background: #f9d9dc;
+  color: #812731;
+}
+.scroll td button {
+  width: 100%;
+  text-align: inherit;
+  white-space: pre-line;
+}
+.dialog {
+  margin: auto;
+  width: min(400px, 95vw);
+  padding: 24px;
+  border-radius: 12px;
+  background: white;
+  color: #252836;
+}
+.dialog::backdrop {
+  background: #15192366;
+}
+.dialog form,
+.dialog label {
+  display: grid;
+  gap: 6px;
+}
+.dialog form {
+  gap: 16px;
+}
+
+/* Work tables normally reserve their first columns for selection and the item name. */
+.board .scroll table thead th:nth-child(n) { width:auto; }
+.board {padding:0 0 16px}
+.board .controls {margin:0;gap:4px}
+.controls small {margin-left:10px;color:#626978}
+.lookup label {display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px}
+.scroll {border:1px solid #d9dce4;border-radius:8px}
+.scroll .calendar {min-width:880px;table-layout:fixed;border-style:hidden}
+.employeeColumn {width:clamp(180px,18vw,260px)}
+.calendar thead th:not(:first-child) {text-align:center}
+.calendar th[scope=row],.calendar thead th:first-child {position:sticky;left:0;background:white;z-index:1}
+.calendar tbody th[scope=row] {font-weight:500;overflow-wrap:anywhere}
+.scroll .calendar .section {background:#f2f4f8;color:#474e60;padding:7px 12px;font-weight:650}
+.calendar .free {background:#f1faf5;color:#428061}
+.calendar td button {display:flex;align-items:center;justify-content:center;min-height:38px;font-size:13px;line-height:1.25}
+.calendar td button:enabled:hover {background:rgba(25,70,55,.08)}

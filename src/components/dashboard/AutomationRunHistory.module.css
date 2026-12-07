@@ -1,0 +1,17 @@
+.log {border-top:1px solid #dfe3ea;margin-top:16px;color:#23272d}
+.line {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;row-gap:6px;padding:14px 0;border-bottom:1px solid #e5e7eb}
+.meta {display:flex;align-items:center;flex-wrap:wrap;gap:8px;grid-column:1/-1}
+.meta time,.name small {font:11px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;color:#505866}
+.name strong,.name small {display:block;overflow-wrap:anywhere}
+.name strong {font-size:14px;line-height:1.5}
+.details {display:inline-flex;align-items:center;gap:3px;white-space:nowrap;background:white;border:1px solid #d3d7df;border-radius:5px;padding:6px 8px;color:#242a33;cursor:pointer}
+.status {display:inline-flex;align-items:center;gap:5px;text-transform:capitalize;background:#eef0f4;color:#444e5e;border-radius:4px;padding:2px 7px;font:600 12px/1.5 system-ui}
+.status i {border-radius:50%;width:6px;height:6px;background:currentColor}
+.status[data-status=succeeded] {background:#dcf8e8;color:#10603b}
+.status[data-status=failed] {background:#ffe3e8;color:#a01e40}
+.status[data-status=running] {background:#dcedff;color:#1859a5}
+.status:is([data-status=awaiting_review],[data-status=waiting],[data-status=retrying]) {background:#fff1cc;color:#825100}
+.spin {animation:turn 1s linear infinite}
+@keyframes turn {to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+@media(max-width:450px){.line{grid-template-columns:1fr}.details{justify-self:start}.meta time{font-size:10px}}

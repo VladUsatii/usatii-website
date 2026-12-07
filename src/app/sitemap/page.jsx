@@ -17,6 +17,7 @@ const groups = [
   { label: "locations", test: (path) => path === "/locations" || path.startsWith("/locations/") },
   { label: "case-studies", test: (path) => path === "/case-studies" || path.startsWith("/case-studies/") },
   { label: "case-studies", test: (path) => path === "/case-studies" || path.startsWith("/case-studies/") },
+  { label: "capabilities", test: (path) => path.startsWith("/capabilities/") },
   { label: "resources", test: (path) => path === "/resources" || path.startsWith("/resources/") },
   { label: "compare", test: (path) => path === "/compare" || path.startsWith("/compare/") },
 ];

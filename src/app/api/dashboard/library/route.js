@@ -1,33 +1,22 @@
-import { NextResponse } from 'next/server';
-import { requirePortalSession } from '@/lib/portal/auth';
-import { createLibraryFile, createLibraryFolder, deleteLibraryFolder, listLibrary, moveLibraryFile, renameLibraryFile, renameLibraryFolder } from '@/lib/portal/dashboard-records';
-import { getPortalDatabaseConfigPublicMessage, isPortalDatabaseConfigError } from '@/lib/portal/database';
+import { withPageAcl } from "@/lib/dashboard-acl-guard";
+import { NextResponse } from "next/server";
+import { createLibraryFolder, deleteLibraryFolder, listLibrary, listLibraryFolders, moveLibraryFile, renameLibraryFile, renameLibraryFolder } from "@/lib/library-store";
+import { customerActor, customerError } from "@/lib/customers-route";
 
-export const runtime = 'nodejs';
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
-function fail(error) {
-  if (isPortalDatabaseConfigError(error)) return NextResponse.json({ error: getPortalDatabaseConfigPublicMessage() }, { status: 503 });
-  if (String(error?.code || '').startsWith('invalid_')) return NextResponse.json({ error: error.message }, { status: 400 });
-  console.error('Dashboard library request failed', error); return NextResponse.json({ error: 'Unable to update the Library.' }, { status: 500 });
-}
-export async function GET() { const { error } = await requirePortalSession('admin'); if (error) return error; try { return NextResponse.json(await listLibrary()); } catch (caught) { return fail(caught); } }
-export async function POST(request) {
-  const { error } = await requirePortalSession('admin'); if (error) return error;
+async function aclOriginalGET(request) {
+  const actor = await customerActor();
+  if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
-    const contentType = request.headers.get('content-type') || '';
-    if (contentType.includes('multipart/form-data')) {
-      const form = await request.formData(); const file = form.get('file');
-      if (!(file instanceof File)) return NextResponse.json({ error: 'A file is required.' }, { status: 400 });
-      if (file.size > MAX_FILE_BYTES) return NextResponse.json({ error: 'Files must be 10 MB or smaller.' }, { status: 413 });
-      const saved = await createLibraryFile({ folderId: form.get('folderId'), name: file.name, mimeType: file.type, bytes: Buffer.from(await file.arrayBuffer()) });
-      return NextResponse.json({ file: saved }, { status: 201 });
+    if (request?.url && new URL(request.url).searchParams.get("view") === "folders") {
+      return NextResponse.json({ ok: true, folders: await listLibraryFolders({ actor }) });
     }
-    const body = await request.json();
-    if (body.action === 'createFolder') return NextResponse.json({ folder: await createLibraryFolder(body.name) }, { status: 201 });
-    if (body.action === 'renameFolder') return NextResponse.json({ folder: await renameLibraryFolder(body.folderId, body.name) });
-    if (body.action === 'deleteFolder') { await deleteLibraryFolder(body.folderId); return NextResponse.json({ success: true }); }
-    if (body.action === 'moveFile') return NextResponse.json({ file: await moveLibraryFile(body.fileId, body.folderId) });
-    if (body.action === 'renameFile') return NextResponse.json({ file: await renameLibraryFile(body.fileId, body.name) });
-    return NextResponse.json({ error: 'Invalid library action.' }, { status: 400 });
-  } catch (caught) { return fail(caught); }
+    return NextResponse.json({ ok: true, ...await listLibrary({ actor }) });
+  } catch (error) {
+    return customerError(error);
+  }
 }
+async function aclOriginalPOST(request){const actor=await customerActor();if(!actor)return NextResponse.json({error:"Unauthorized"},{status:401});try{const body=await request.json();if(body.action==="createFolder")return NextResponse.json({ok:true,folder:await createLibraryFolder({name:body.name,parentId:body.parentId||null,actorUserId:actor.id,actor})},{status:201});if(body.action==="moveFile"){const file=await moveLibraryFile({fileId:body.fileId,folderId:body.folderId||null,actor});return file?NextResponse.json({ok:true,file}):NextResponse.json({error:"Not found"},{status:404});}if(body.action==="renameFile"){const file=await renameLibraryFile({fileId:body.fileId,name:body.name,actor});return file?NextResponse.json({ok:true,file}):NextResponse.json({error:"Not found"},{status:404});}if(body.action==="renameFolder"){const folder=await renameLibraryFolder({folderId:body.folderId,name:body.name,actor});return folder?NextResponse.json({ok:true,folder}):NextResponse.json({error:"System folders cannot be renamed."},{status:409});}if(body.action==="deleteFolder"){const folder=await deleteLibraryFolder(body.folderId,{actor});return folder?NextResponse.json({ok:true,folder}):NextResponse.json({error:"System folders cannot be deleted."},{status:409});}return NextResponse.json({error:"Invalid action"},{status:400});}catch(error){return customerError(error);}}
+
+export const GET = withPageAcl("/api/dashboard/library", "GET", aclOriginalGET);
+
+export const POST = withPageAcl("/api/dashboard/library", "POST", aclOriginalPOST);

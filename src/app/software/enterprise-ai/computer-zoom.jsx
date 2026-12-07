@@ -36,11 +36,12 @@ export default function ComputerZoom() {
   }, [progress]);
 
   const {width,height} = size;
+  const portrait = width < 768 && height > width;
   // Cover the viewport without letterboxing. The aperture uses the same
   // image geometry, preserving screen alignment throughout the zoom.
-  const imageWidth = Math.max(width, height * IMAGE_ASPECT);
+  const imageWidth = portrait ? width * 2 : Math.max(width, height * IMAGE_ASPECT);
   const imageHeight = imageWidth / IMAGE_ASPECT;
-  const imageLeft = (width-imageWidth)/2;
+  const imageLeft = portrait ? width/2-imageWidth*(GLASS.left+GLASS.width/2) : (width-imageWidth)/2;
   const imageTop = (height-imageHeight)/2;
   const glassWidth = imageWidth*GLASS.width;
   const glassHeight = imageHeight*GLASS.height;
@@ -54,8 +55,12 @@ export default function ComputerZoom() {
   const apertureY = useTransform(progress, t => centerY+(height/2-centerY)*t-glassHeight*(1+(finalScale-1)*t)/2);
   const apertureW = useTransform(cameraScale, scale => glassWidth*scale);
   const apertureH = useTransform(cameraScale, scale => glassHeight*scale);
-  const contentScaleX = useTransform(cameraScale, scale => Math.min(glassWidth*scale/width,1));
-  const contentScaleY = useTransform(cameraScale, scale => Math.min(glassHeight*scale/height,1));
+  // Begin with a landscape desktop inside the physical monitor, then let it
+  // reflow to the phone as the camera enters the glass.
+  const desktopWidth = useTransform(progress, [0,.75,1], [portrait?960:width,portrait?960:width,width]);
+  const desktopHeight = useTransform(progress, [0,.75,1], [portrait?640:height,portrait?640:height,height]);
+  const contentScaleX = useTransform(() => Math.min(glassWidth*cameraScale.get()/desktopWidth.get(),1));
+  const contentScaleY = useTransform(() => Math.min(glassHeight*cameraScale.get()/desktopHeight.get(),1));
   const curvature = useTransform(progress, [0,.65,1], [12,12,0]);
   const glassOpacity = useTransform(progress, [0,.65,.92,1], [.32,.22,0,0]);
   const roomOpacity = useTransform(progress,[0,.97,1],[1,1,0]);
@@ -64,9 +69,10 @@ export default function ComputerZoom() {
   return <section ref={section} className={`${styles.sequence} ${reduced?styles.reduced:''}`} aria-label='From a 1990s office computer into its desktop'>
     <div ref={stage} className={styles.stage}>
       <div className={styles.scene}>
+        <motion.div className={styles.roomBackdrop} aria-hidden='true' style={{opacity:roomOpacity}} />
         <motion.img className={styles.office} src='/enterprise-ai/office-crt.webp' width='1536' height='1024' alt='A beige 1990s CRT computer on a wooden office desk' draggable={false} style={{width:imageWidth,height:imageHeight,left:imageLeft,top:imageTop,scale:cameraScale,x:cameraX,y:cameraY,transformOrigin:`${imageWidth*(GLASS.left+GLASS.width/2)}px ${imageHeight*(GLASS.top+GLASS.height/2)}px`,opacity:roomOpacity}}/>
         <motion.div className={styles.aperture} style={{left:apertureX,top:apertureY,width:apertureW,height:apertureH,borderRadius:curvature}}>
-          <motion.div className={styles.liveDesktop} inert={!interactive} style={{width,height,x:'-50%',y:'-50%',scaleX:contentScaleX,scaleY:contentScaleY,pointerEvents:interactive?'auto':'none'}}>
+          <motion.div className={styles.liveDesktop} inert={!interactive} style={{width:desktopWidth,height:desktopHeight,x:'-50%',y:'-50%',scaleX:contentScaleX,scaleY:contentScaleY,pointerEvents:interactive?'auto':'none'}}>
             <ClutteredDesktop embedded />
           </motion.div>
           <motion.div className={styles.glass} aria-hidden='true' style={{opacity:glassOpacity}}/>

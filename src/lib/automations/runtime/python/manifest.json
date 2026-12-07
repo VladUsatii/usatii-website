@@ -1,0 +1,9 @@
+{
+  "runtime": "CPython 3.12.0 / WASI",
+  "release": "https://github.com/vmware-labs/webassembly-language-runtimes/releases/tag/python%2F3.12.0%2B20231211-040d5a6",
+  "archiveSha256": "6c1cddbb69ae09e87eee2906bdc70539bff5f2969818a6f8457d4e6a6eb67d4d",
+  "files": {
+    "python.wasm.gz": "9dc006bd9edbdbf0f628f3faacc16a6c96e352a1882ce1c1e7045569da2a315d",
+    "python312.zip": "74130c400ba5b818bf58bfc2f41fc075f4350cbb13e53099c84e9c0494ec5444"
+  }
+}

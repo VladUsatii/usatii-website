@@ -1,0 +1,66 @@
+.editor,
+.stack {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.editor {
+  animation: appear 0.16s ease-out;
+}
+.editor h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.choices,
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.choices button,
+.buttons button,
+.stack > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.choices button[aria-pressed="true"] {
+  background: #efe9da;
+  border-color: #a58235;
+}
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(70px, 0.45fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+.item button {
+  padding: 10px 0;
+}
+.preview {
+  max-height: 180px;
+  max-width: 100%;
+  object-fit: contain;
+}
+.stack > button {
+  justify-self: start;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .editor {
+    animation: none;
+  }
+}
+
+table.claims { width:max-content; min-width:100%; }
+.claims td:not([data-column-id]):not(:global(.work-flow-grid__select)):not(:global(.work-flow-grid__task)) { padding-inline:8px; overflow-wrap:anywhere; }

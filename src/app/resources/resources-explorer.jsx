@@ -2,13 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowRight, Search } from "lucide-react";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import Link from "next/link";
 import { capabilityCategories } from "@/lib/software-capabilities";
 
 export default function ResourcesExplorer({ features }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All capabilities");
-  const [selected, setSelected] = useState(null);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -31,17 +30,12 @@ export default function ResourcesExplorer({ features }) {
     <div className="mt-12 space-y-20">
       {groups.map((group) => { const headingId = `capability-${group.name.replaceAll(" ", "-")}`; return <section key={group.name} aria-labelledby={headingId}>
         <div className="flex items-end justify-between border-b border-neutral-950 pb-4"><h2 id={headingId} className="text-2xl font-medium tracking-[-0.03em]">{group.name}</h2><span className="text-xs text-neutral-500">{group.items.length}</span></div>
-        <div>{group.items.map((feature) => <button key={feature.id} type="button" onClick={() => setSelected(feature)} className="group -mx-5 grid w-[calc(100%+2.5rem)] gap-4 border-b border-neutral-200 px-5 py-7 text-left transition-colors hover:border-violet-600 hover:bg-accent hover:text-white sm:-mx-7 sm:w-[calc(100%+3.5rem)] sm:grid-cols-[minmax(220px,0.85fr)_minmax(0,1.4fr)_auto] sm:items-center sm:px-7">
+        <div>{group.items.map((feature) => <Link key={feature.id} href={feature.href} prefetch={false} className="group -mx-5 grid w-[calc(100%+2.5rem)] gap-4 border-b border-neutral-200 px-5 py-7 text-left transition-colors hover:border-violet-600 hover:bg-accent hover:text-white sm:-mx-7 sm:w-[calc(100%+3.5rem)] sm:grid-cols-[minmax(220px,0.85fr)_minmax(0,1.4fr)_auto] sm:items-center sm:px-7">
           <h3 className="text-lg font-medium tracking-[-0.02em] sm:text-xl">{feature.title}</h3><p className="max-w-2xl text-sm leading-6 text-neutral-600 transition-colors group-hover:text-white/80">{feature.summary}</p><ArrowRight className="hidden h-5 w-5 transition-transform group-hover:translate-x-1 sm:block" />
-        </button>)}</div>
+        </Link>)}</div>
       </section>; })}
     </div>
 
     {!filtered.length && <div className="py-24 text-center"><p className="text-lg font-medium">No matching capabilities.</p><button type="button" onClick={() => { setQuery(""); setCategory("All capabilities"); }} className="mt-3 text-sm font-semibold text-violet-700">Clear filters</button></div>}
-
-    <Sheet open={Boolean(selected)} onOpenChange={(open) => { if (!open) setSelected(null); }}><SheetContent side="right" className="w-full overflow-y-auto border-l border-neutral-200 bg-white p-0 sm:max-w-[620px]">
-      {selected && <><SheetHeader className="border-b border-neutral-200 px-6 pb-8 pt-16 sm:px-10 sm:pb-10 sm:pt-20"><SheetTitle className="max-w-lg text-4xl font-medium leading-[1.02] tracking-[-0.045em] text-neutral-950 sm:text-5xl">{selected.title}</SheetTitle><SheetDescription className="mt-5 max-w-xl text-base leading-7 text-neutral-600">{selected.summary}</SheetDescription></SheetHeader>
-      <div className="px-6 py-8 sm:px-10 sm:py-10"><h3 className="text-xl font-medium tracking-[-0.025em]">How it is structured</h3><div className="mt-8">{selected.architecture.map((node, index) => <div key={node.label} className="relative pb-9 pl-10 last:pb-0">{index < selected.architecture.length - 1 && <div className="absolute left-[11px] top-6 h-[calc(100%-0.25rem)] w-px bg-neutral-300" />}<div className="absolute left-0 top-0 flex h-6 w-6 items-center justify-center rounded-full bg-neutral-950 text-[11px] font-semibold text-white">{index + 1}</div><h4 className="text-base font-semibold">{node.label}</h4><p className="mt-2 text-sm leading-6 text-neutral-600">{node.detail}</p></div>)}</div></div></>}
-    </SheetContent></Sheet>
   </>;
 }
