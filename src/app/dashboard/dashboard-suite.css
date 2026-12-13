@@ -530,9 +530,9 @@
 .work-flow-grid__task > div > button.work-flow-subitem-toggle { width: 24px; height: 24px; min-height: 24px; border-left: 0; }
 
 .work-flow-grid td > input:not([type="checkbox"]), .work-flow-grid td > select { height: calc(100% - 1px); min-height: 29px; width: 100%; border: 0; border-radius: 0; background: transparent; }
-.work-flow-grid__new td { border-bottom-color: transparent; color: #676879; }
+.work-flow-grid__new td { border-bottom-color: var(--board-grid-line); color: #676879; }
 .work-flow-grid__new td:nth-child(2) > div { display: flex; height: calc(100% - 1px); min-height: 29px; align-items: center; gap: 8px; padding: 0 10px; }
-.work-flow-grid__new input { min-width: 0; flex: 1; outline: none; }
+.work-flow-grid__new .work-flow-grid__task input { min-width: 0; flex: 1; outline: none; }
 .work-flow-grid__summary td { height: 34px; border: 0; background: #fff !important; text-align: center; }
 .work-flow-grid__summary td:not(:first-child):not(:nth-child(2)) { border-right: 1px solid #d0d4e4; border-bottom: 1px solid #d0d4e4; }
 
