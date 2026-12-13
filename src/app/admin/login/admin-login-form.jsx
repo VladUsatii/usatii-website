@@ -2,11 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import PasswordInput from '@/app/_components/password-input';
 
-export default function AdminLoginForm({ returnTo = '/dashboard' }) {
-  const router = useRouter();
+export default function AdminLoginForm({ returnTo = '/admin' }) {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -37,8 +35,7 @@ export default function AdminLoginForm({ returnTo = '/dashboard' }) {
         throw new Error(payload.error || 'Unable to login right now.');
       }
 
-      router.push(payload.role === 'employee' ? '/dashboard' : returnTo);
-      router.refresh();
+      window.location.replace(payload.role === 'employee' ? '/dashboard' : returnTo);
     } catch (err) {
       setError(err.message || 'Unable to login right now.');
     } finally {

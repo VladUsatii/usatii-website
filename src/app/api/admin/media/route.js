@@ -12,13 +12,13 @@ import {
 } from "@/lib/admin-r2-media";
 import { withApiMetrics } from "@/lib/api-metrics";
 
-function isActiveAdmin(session) {
-  return session?.user?.isOwner && session.user.role === "admin" && session?.user?.status === "active";
+function isActiveAdmin(session, ownerOnly) {
+  return (!ownerOnly || session?.user?.isOwner) && session?.user?.role === "admin" && session?.user?.status === "active";
 }
 
-async function requireAdmin() {
+async function requireAdmin(ownerOnly = true) {
   const session = await getActiveStaffSession();
-  return isActiveAdmin(session) ? session : null;
+  return isActiveAdmin(session, ownerOnly) ? session : null;
 }
 
 function errorResponse(error) {
@@ -30,7 +30,7 @@ function errorResponse(error) {
 }
 
 async function getHandler(request) {
-  if (!(await requireAdmin())) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  if (!(await requireAdmin(false))) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   const { searchParams } = new URL(request.url);
   try {
 

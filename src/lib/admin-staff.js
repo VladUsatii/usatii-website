@@ -33,15 +33,19 @@ async function ensureDirectory() {
 export async function adminUser() {
   const session=await getCurrentPortalSession();
   if (!session) redirect('/admin/login?next=/admin');
-  if (!isPortalOwner(session)) redirect('/dashboard');
+  if (session.role !== 'admin') redirect(session.role === 'client' ? '/portal/dashboard' : '/dashboard');
   await ensureDirectory();
-  return {id:String(session.userId),email:session.email,name:session.email,status:'active',role:'admin',isOwner:true};
+  return {id:String(session.userId),email:session.email,name:session.email,status:'active',role:'admin',isOwner:isPortalOwner(session)};
 }
 function fail(message,status=400){throw Object.assign(new Error(message),{status})}
-export function ownerRoute(handler) {
+export const ownerRoute = handler => staffRoute(handler, true);
+export const adminRoute = handler => staffRoute(handler, false);
+
+function staffRoute(handler, ownerOnly) {
   return async (request,context)=>{
     const session=await getCurrentPortalSession();
-    if(!isPortalOwner(session))return Response.json({error:'Owner access required.'},{status:session?403:401});
+    if(session?.role !== 'admin') return Response.json({error:'Administrator access required.'},{status:session?403:401});
+    if(ownerOnly && !isPortalOwner(session))return Response.json({error:'Owner access required.'},{status:session?403:401});
     try {
       await ensureDirectory();
       return Response.json(await handler(request,session,context),{headers:{'Cache-Control':'no-store'}});

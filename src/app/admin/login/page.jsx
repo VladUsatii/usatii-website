@@ -9,7 +9,7 @@ export const metadata = {
 
 export default async function AdminLoginPage({ searchParams }) {
   const params = await searchParams;
-  const returnTo = safeAdminReturnTo(params?.next);
+  const returnTo = safeAdminReturnTo(params?.next || '/admin');
   const session = await getCurrentPortalSession();
 
   if (session?.role === 'employee') redirect('/dashboard');
