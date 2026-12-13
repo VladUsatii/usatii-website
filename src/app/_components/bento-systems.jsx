@@ -20,7 +20,7 @@ const sideStories = [
   {
     title: "Custom projects",
     description: "We build custom operations software for organizations that need scale, precision, and coordinated action.",
-    image: "/home/press/usatii-media.webp",
+    image: "/home/press/usatii.webp",
     href: "/software",
     cta: "See how we build",
   },

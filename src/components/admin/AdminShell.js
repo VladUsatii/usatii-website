@@ -177,7 +177,7 @@ export function AdminShell({ children, user }) {
           <div className="flex w-full flex-col px-2 py-3">
             <Link href="/admin" aria-label="USATII admin" className="mb-6 flex h-9 items-center justify-center overflow-hidden">
               <AnimatePresence mode="wait" initial={false}><motion.span key={desktopSidebarCollapsed?"icon":"logo"} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:reduceMotion?0:.08}}>
-                <Image src={desktopSidebarCollapsed?"/brand/usatii-media-orb-icon.png":"/brand/usatii-media-logo.png"} width={desktopSidebarCollapsed?28:144} height={32} alt="USATII" className="h-8 w-auto object-contain" priority />
+                <Image src={desktopSidebarCollapsed?"/brand/usatii-orb-icon.png":"/brand/usatii-logo.png"} width={desktopSidebarCollapsed?28:144} height={32} alt="USATII" className="h-8 w-auto object-contain" priority />
               </motion.span></AnimatePresence>
             </Link>
             <NavigationItems
@@ -249,7 +249,7 @@ export function AdminShell({ children, user }) {
         />
         <motion.aside initial={{x:reduceMotion?0:-208}} animate={{x:0}} exit={{x:reduceMotion?0:-208}} transition={{duration:reduceMotion?0:.18}} className="absolute inset-y-0 left-0 w-60 border-r border-neutral-200 bg-[#f7f7f7] px-3 py-4">
           <div className="mb-4 flex items-center justify-between gap-2">
-            <Image src="/brand/usatii-media-logo.png" width={140} height={32} alt="USATII" className="h-8 w-auto object-contain"/>
+            <Image src="/brand/usatii-logo.png" width={140} height={32} alt="USATII" className="h-8 w-auto object-contain"/>
             <button
               type="button"
               onClick={() => setMobileMenuOpen(false)}

@@ -14,11 +14,11 @@ function HeroVideoBackground() {
         loop
         playsInline
         preload="metadata"
-        poster="/media/usatii-media-banner-backdrop-poster.jpg"
+        poster="/media/usatii-banner-backdrop-poster.jpg"
         aria-hidden="true"
       >
         <source
-          src="/media/usatii-media-banner-backdrop.d9f2e409.mp4"
+          src="/media/usatii-banner-backdrop.d9f2e409.mp4"
           type="video/mp4"
         />
       </video>

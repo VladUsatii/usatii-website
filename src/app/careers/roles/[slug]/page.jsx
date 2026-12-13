@@ -41,7 +41,7 @@ export default async function RolePage({ params }) {
             a: ({ href, children }) => {
               const domain = href?.startsWith('https://') ? new URL(href).hostname : 'usatii.com';
               const icon = domain === 'usatii.com'
-                ? '/brand/usatii-media-orb-icon.svg'
+                ? '/brand/usatii-orb-icon.svg'
                 : `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`;
               return <a href={href} className={styles.referenceLink} style={{ '--reference-icon': `url("${icon}")` }}>{children}</a>;
             },

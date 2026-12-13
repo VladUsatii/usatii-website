@@ -11,7 +11,7 @@ export function DashboardTopBarTitle({ isReadOnly = false, currentUserId = "" })
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-3">
-        {!playground && <Image src="/brand/usatii-media-orb-icon.png" width={38} height={38} alt="USATII logo" className="h-9 w-9 shrink-0" />}
+        {!playground && <Image src="/brand/usatii-orb-icon.png" width={38} height={38} alt="USATII logo" className="h-9 w-9 shrink-0" />}
         <h1 className="truncate font-brand text-xl font-semibold uppercase tracking-tight text-slate-900 sm:text-2xl">
           {activeTabLabel || "Overview"}
         </h1>

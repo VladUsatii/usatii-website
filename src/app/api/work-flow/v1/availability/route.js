@@ -46,7 +46,7 @@ async function directory(sql) {
     CASE WHEN p.position ~* 'sales.*(manager|director)|manager.*sales' OR p.department ~* 'sales manage'
       THEN 'Sales Managers' ELSE 'Sales Representatives' END AS section
     FROM portal_users u JOIN portal_employee_profiles p ON p.user_id=u.id
-    WHERE u.is_active AND u.role='admin' AND (p.department ILIKE 'sales%' OR p.position ILIKE '%sales%')
+    WHERE u.is_active AND u.role IN ('admin','employee') AND (p.department ILIKE 'sales%' OR p.position ILIKE '%sales%')
     ORDER BY lower(COALESCE(p.name,u.email)),u.id`;
 }
 async function handler(request) {

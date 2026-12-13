@@ -8,7 +8,7 @@ export async function renderInvoicePdf(definition,options={}){
   const pdf=await PDFDocument.create();
   const regular=await pdf.embedFont(StandardFonts.Helvetica),bold=await pdf.embedFont(StandardFonts.HelveticaBold);
   const logo = definition.template.showLogo
-    ? await pdf.embedPng(await readFile(path.join(process.cwd(),"public/brand/usatii-media-orb-icon.png")))
+    ? await pdf.embedPng(await readFile(path.join(process.cwd(),"public/brand/usatii-orb-icon.png")))
     : null;
   const clean=value=>String(value).replaceAll('·',' | ').replace(/[\u2010-\u2015]/g,'-').replace(/[^\x20-\x7e\xa0-\xff]/g,'?');
   for(const commands of invoiceLayout(definition,options)){

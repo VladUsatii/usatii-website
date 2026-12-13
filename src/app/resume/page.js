@@ -9,7 +9,7 @@ export default async function ResumePage({ searchParams }) {
   return (
     <main className="min-h-screen bg-[#fafafa] px-6 py-16 text-neutral-950 sm:py-24">
       <div className="mx-auto max-w-lg">
-        <a href="/" className="text-sm font-semibold tracking-tight">USATII MEDIA</a>
+        <a href="/" className="text-sm font-semibold tracking-tight">USATII</a>
         <div className="mt-12 border-t border-neutral-300 pt-7">
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Vladislav Usatii</h1>
           <p className="mt-3 text-neutral-600">Resume · PDF</p>

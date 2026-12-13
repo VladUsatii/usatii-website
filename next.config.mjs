@@ -8,6 +8,11 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      ...['brand', 'guides', 'home/press', 'media'].map(directory => ({
+        source: `/${directory}/usatii-media:rest(.*)`,
+        destination: `/${directory}/usatii:rest`,
+        permanent: true,
+      })),
       {
         source: '/trades',
         destination: '/construction',

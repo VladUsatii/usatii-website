@@ -414,8 +414,6 @@
 .work-flow-group__heading h2 { font-family: var(--font-sans), Arial, sans-serif; font-size: 18px; font-weight: 500; letter-spacing: normal; }
 .work-flow-group__heading span { margin-left: 3px; color: #9799a6; font-size: 12px; }
 .work-flow-grid-wrap { overflow: visible; border-left: 6px solid var(--group-color); border-radius: 4px 0 0 4px; }
-.work-flow-grid-wrap.is-empty { scrollbar-width: none; }
-.work-flow-grid-wrap.is-empty::-webkit-scrollbar { display: none; }
 /* Shared board grid primitives. Feature-specific sizing and behavior stay below. */
 :is(.work-flow-grid, .accounting-grid) {
   --board-grid-line: #d0d4e4;

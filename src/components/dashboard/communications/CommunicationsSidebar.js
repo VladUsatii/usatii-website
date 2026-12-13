@@ -184,7 +184,7 @@ export function CommunicationsSidebar({
           rel="noreferrer"
           className="block px-2 pt-2 text-right font-sans text-[0.98rem] font-black italic tracking-[-0.03em] text-slate-400 transition-colors hover:text-slate-700"
         >
-          USATII MEDIA
+          USATII
         </a>
       </footer>
       </div>
