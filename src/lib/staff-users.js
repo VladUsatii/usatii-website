@@ -1,7 +1,7 @@
 import { isPortalOwner } from './portal/owner';
 import { portalSql } from '@/lib/portal/database';
 const dashboardPages = [
-  '@staff', 'overview', 'changelog', 'accounting', 'ai', 'appointments-calendar', 'automations', 'calendar',
+  '@staff', 'employee-profiles', 'overview', 'changelog', 'accounting', 'ai', 'appointments-calendar', 'automations', 'calendar',
   'catalog', 'communications', 'course-builder', 'customers', 'inventory', 'invoices',
   'learning', 'library', 'live-chat', 'scheduling', 'payroll', 'sales', 'sales-scripts', 'time', 'workflow',
 ];
@@ -10,6 +10,8 @@ export function getStaffDashboardCapabilities(user) {
   const eligible = user?.role === 'admin' && user.status === 'active';
   return {
     canUseAi: eligible,
+    canReadInventory: eligible,
+    canUseAccounting: eligible,
     canManageInventory: eligible,
     inventoryAccessRole: eligible ? 'manager' : 'none',
     canReadMarketing: eligible,

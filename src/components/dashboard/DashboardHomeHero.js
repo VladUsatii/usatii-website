@@ -137,14 +137,9 @@ export function DashboardHomeHero({ userName = "", isAdmin = false, compact = fa
     ];
 
     if (isAdmin) {
-      base.push({
-        id: "admin-tools",
-        label: "Admin Tools",
-        description: "Jump into the admin panel for management tasks.",
-        keywords: ["admin", "users", "permissions", "management"],
-        type: "internal-link",
-        href: "/admin",
-      });
+      for (const [id, label] of [["applications","Applications"],["payroll","Payroll"],["sales-scripts","Sales Scripts"]]) {
+        base.push({ id, label, description: label, keywords: [label], type: "internal-link", href: "/dashboard?tab=" + id });
+      }
     }
 
     return compact ? base.filter(feature => feature.type !== "anchor") : base;

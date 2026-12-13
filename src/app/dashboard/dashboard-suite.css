@@ -1217,3 +1217,15 @@ html body button span[data-work-date-label] {
   from { transform: translateX(-100%); }
   to { transform: translateX(100%); }
 }
+
+@font-face { font-family: Montserrat; src: url('/fonts/montserrat.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: Striker; src: url('/fonts/striker/Striker-Regular.ttf'); font-weight: 400; font-display: swap; }
+@font-face { font-family: Striker; src: url('/fonts/striker/Striker-Bold.ttf'); font-weight: 700; font-display: swap; }
+body:has(main.dashboard-light) {
+  --font-sans: "Montserrat", sans-serif;
+  --font-brand: "Striker", sans-serif;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 400;
+}
+.dashboard-light .font-brand { font-family: var(--font-brand); }

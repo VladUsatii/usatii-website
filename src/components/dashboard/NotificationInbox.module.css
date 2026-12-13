@@ -1,0 +1,40 @@
+.feed {
+  max-height: min(65dvh, 36rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 4px 4px;
+}
+.row {
+  display: block;
+  border-radius: 8px;
+  padding: 12px;
+  color: #172032;
+  text-decoration: none;
+}
+a.row:hover, a.row:focus-visible { background: #efe9da; }
+a.row:focus-visible { outline: 2px solid #866523; outline-offset: -2px; }
+.heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 20px; }
+.heading time { flex: none; color: #596575; font-size: 11px; }
+.row p { margin: 3px 0 0; color: #485567; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.finish {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 14px;
+  color: #35634c;
+  font-size: 12px;
+  font-weight: 600;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .finish svg path {
+      stroke-dasharray: 26;
+      animation: finish-check linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+    @keyframes finish-check { from { stroke-dashoffset: 26; } to { stroke-dashoffset: 0; } }
+  }
+}
