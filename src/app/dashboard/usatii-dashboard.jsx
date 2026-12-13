@@ -55,18 +55,18 @@ function OverviewTab({ email }) {
   );
 }
 
-export default function UsatiiDashboard({ adminEmail, userId, capabilities }) {
+export default function UsatiiDashboard({ adminEmail, userId, capabilities, isAdmin }) {
   const params = useSearchParams();
   const initialTab = params.get('tab') || 'overview';
 
   return (
     <main className="dashboard-light min-h-screen bg-slate-100 text-slate-900">
       <DashboardTableSelection />
-      <DashboardTabs searchAdmin playgroundUserId={userId} playgroundUserName={adminEmail}
+      <DashboardTabs searchAdmin={isAdmin} playgroundUserId={userId} playgroundUserName={adminEmail}
         initialTab={initialTab} capabilities={capabilities}
         boardOnly={initialTab === 'workflow' && params.get('employeeBoard') === '1'}
         topBar={<DashboardTopBarTitle currentUserId={userId} />}>
-        <OverviewTab email={adminEmail} />
+        {isAdmin ? <OverviewTab email={adminEmail} /> : <DashboardHomeHero userName={adminEmail} />}
       </DashboardTabs>
     </main>
   );

@@ -55,7 +55,7 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
     }
 
-    if (mode === 'admin' && user.role !== 'admin') {
+    if (mode === 'admin' && !['admin','employee'].includes(user.role)) {
       return NextResponse.json({ error: 'This account does not have admin access.' }, { status: 403 });
     }
 
@@ -72,7 +72,7 @@ export async function POST(request) {
       {
         success: true,
         role: user.role,
-        redirectTo: user.role === 'admin' ? '/admin' : '/portal/dashboard',
+        redirectTo: user.role === 'admin' ? '/admin' : user.role === 'employee' ? '/dashboard' : '/portal/dashboard',
       },
       { status: 200 }
     );

@@ -4,5 +4,5 @@ export function applicationAdminPath(id) {
 }
 
 export function safeAdminReturnTo(value) {
-  return typeof value === 'string' && /^\/(?:dashboard|admin)(?:\?|$)/.test(value) && !/[\r\n\\]/.test(value) ? value : '/dashboard';
+  return typeof value === 'string' && /^\/(?:dashboard|admin(?:\/(?:access|settings|content|media|learning|recruiting))?)(?:\?|$)/.test(value) && !/[\r\n\\]/.test(value) ? value : '/dashboard';
 }

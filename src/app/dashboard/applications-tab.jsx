@@ -40,7 +40,7 @@ export default function ApplicationsTab() {
   const selected = applications.find(row => String(row.id) === String(selectedId)) || (!requestedId ? applications[0] : null);
   function select(id) {
     setSelectedId(String(id));
-    window.history.replaceState(window.history.state, '', applicationAdminPath(id));
+    window.history.replaceState(window.history.state, '', window.location.pathname === '/admin/recruiting' ? '/admin/recruiting?application=' + encodeURIComponent(id) : applicationAdminPath(id));
   }
   return <section className="space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-4"><h1 className="text-2xl font-semibold text-slate-950">Applications</h1><button type="button" onClick={load} disabled={loading} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm disabled:opacity-50">{loading ? 'Loading…' : 'Refresh'}</button></header>

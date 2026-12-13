@@ -1,3 +1,5 @@
+'use client';
+
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { ChevronRight, BookOpen, Clock, CheckCircle, Menu } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';

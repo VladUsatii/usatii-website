@@ -56,7 +56,7 @@ export async function middleware(request) {
   }
 
   if (pathname === '/admin' || pathname === '/dashboard') {
-    if (!hasSession || payload.role !== 'admin') {
+    if (!hasSession || !['admin','employee'].includes(payload.role)) {
       const loginUrl = new URL('/admin/login', request.url);
       loginUrl.searchParams.set('next', `${pathname}${search}`);
       return NextResponse.redirect(loginUrl);

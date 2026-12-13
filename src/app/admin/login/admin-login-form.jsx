@@ -37,7 +37,7 @@ export default function AdminLoginForm({ returnTo = '/dashboard' }) {
         throw new Error(payload.error || 'Unable to login right now.');
       }
 
-      router.push(returnTo);
+      router.push(payload.role === 'employee' ? '/dashboard' : returnTo);
       router.refresh();
     } catch (err) {
       setError(err.message || 'Unable to login right now.');

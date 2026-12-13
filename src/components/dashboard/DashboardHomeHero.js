@@ -137,6 +137,7 @@ export function DashboardHomeHero({ userName = "", isAdmin = false, compact = fa
     ];
 
     if (isAdmin) {
+      base.push({id:"admin-tools", label:"Admin Tools", description:"Manage employees, access and site settings", keywords:["users","permissions"], type:"internal-link", href:"/admin"});
       for (const [id, label] of [["applications","Applications"],["payroll","Payroll"],["sales-scripts","Sales Scripts"]]) {
         base.push({ id, label, description: label, keywords: [label], type: "internal-link", href: "/dashboard?tab=" + id });
       }

@@ -12,6 +12,7 @@ export default async function AdminLoginPage({ searchParams }) {
   const returnTo = safeAdminReturnTo(params?.next);
   const session = await getCurrentPortalSession();
 
+  if (session?.role === 'employee') redirect('/dashboard');
   if (session?.role === 'admin') {
     redirect(returnTo);
   }

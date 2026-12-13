@@ -1,8 +1,9 @@
-import { requirePortalSession } from '@/lib/portal/auth';
+import { withPageAcl } from '@/lib/dashboard-acl-guard';
 import { portalSql } from '@/lib/portal/database';
-export async function GET() {
-  const { error }=await requirePortalSession('admin');
-  if(error) return error;
-  const { rows:items }=await portalSql`SELECT id::text,email,email AS name FROM portal_users WHERE role='admin' AND is_active ORDER BY email`;
+async function handleGET() {
+
+  const { rows:items }=await portalSql`SELECT id::text,email,email AS name FROM portal_users WHERE role IN ('admin','employee') AND is_active ORDER BY email`;
   return Response.json({items});
 }
+
+export const GET = withPageAcl("/api/dashboard/team-members", "GET", handleGET);

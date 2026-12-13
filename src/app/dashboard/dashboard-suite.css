@@ -1229,3 +1229,8 @@ body:has(main.dashboard-light) {
   font-weight: 400;
 }
 .dashboard-light .font-brand { font-family: var(--font-brand); }
+
+/* Keep the last admin controls reachable while the privacy prompt is open. */
+body:has(aside[aria-label="Privacy choices"]) .admin-surface .admin-content-flat {
+  padding-bottom: 20rem;
+}

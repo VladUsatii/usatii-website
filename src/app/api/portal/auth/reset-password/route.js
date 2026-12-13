@@ -18,7 +18,7 @@ export async function POST(request) {
 
     return NextResponse.json({
       success: true,
-      redirectTo: result.role === 'admin' ? '/admin/login' : '/portal/login',
+      redirectTo: ['admin','employee'].includes(result.role) ? '/admin/login' : '/portal/login',
     });
   } catch (error) {
     if (isPortalDatabaseConfigError(error)) {

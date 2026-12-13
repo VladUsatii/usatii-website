@@ -262,10 +262,10 @@ function HintTooltip({ text }) {
   );
 }
 
-export default function OwnerDashboard({ adminEmail }) {
+export default function OwnerDashboard({ adminEmail, initialNav = 'command' }) {
   const router = useRouter();
 
-  const [activeNav, setActiveNav] = useState('command');
+  const [activeNav, setActiveNav] = useState(initialNav);
   const [selectedClientId, setSelectedClientId] = useState('all');
   const [globalSearch, setGlobalSearch] = useState('');
 

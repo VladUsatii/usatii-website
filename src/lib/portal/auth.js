@@ -89,7 +89,7 @@ async function getSessionPayloadFromCookieValue(cookieValue) {
   if (!payload || typeof payload !== 'object') return null;
   if (!payload.sid || !payload.uid || !payload.role || !payload.exp) return null;
   if (!/^\d+$/.test(String(payload.uid))) return null;
-  if (!['admin', 'client'].includes(String(payload.role))) return null;
+  if (!['admin', 'client', 'employee'].includes(String(payload.role))) return null;
 
   const nowUnix = Math.floor(Date.now() / 1000);
   if (Number(payload.exp) <= nowUnix) return null;
