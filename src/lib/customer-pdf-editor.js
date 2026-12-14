@@ -1,5 +1,5 @@
 import { pdfStorage } from "@/lib/customer-pdf-storage";
-import { fitLibraryPdfText, LIBRARY_TEXT_LINE_HEIGHT } from "@/lib/library-pdf-text";
+import { layoutAgreementText, fitLibraryPdfText, LIBRARY_TEXT_LINE_HEIGHT } from "@/lib/library-pdf-text";
 import "server-only";
 import { PDFDocument, PDFDict, PDFName, PDFNumber, PDFString, StandardFonts, degrees, rgb } from "pdf-lib";
 import {
@@ -100,6 +100,7 @@ export function pdfEditorState(customer, entryId) {
       id: customer.id,
       name: customer.name,
       jobName: customer.jobName,
+      email: customer.email || "",
     },
     entry: {
       id: entry.id,
@@ -212,7 +213,23 @@ export async function applyPdfAnnotations(source, annotations = [], { drawSignat
     }
     if (annotation.type === "text" || annotation.type === "typed-signature") {
       const rawValue = String(annotation.value || "");
-      const value = (flushText ? rawValue : rawValue.trim()).slice(0, 1000);
+      const value = flushText ? rawValue : rawValue.trim();
+      if (!flushText && annotation.fieldType === "textarea" && annotation.type === "text" && value) {
+        const layout = layoutAgreementText(value,boxWidth,boxHeight,annotation.fontSize);
+        if (layout.error) throw Object.assign(new Error(layout.error),{code:"VALIDATION"});
+        const {lines,size,leading,padding} = layout;
+        if (annotation.fieldId === "agreement.project_details") {
+          page.drawRectangle({x,y,width:boxWidth,height:boxHeight,rotate:degrees(rotation),color:rgb(1,1,1)});
+        }
+        lines.forEach((line,index) => {
+          if (!line) return;
+          const origin = rotatedOffset(x,y,padding,boxHeight-padding-size-index*leading,rotation);
+          page.drawText(line,{...origin,font:regular,size,color:rgb(0.08,0.1,0.16),rotate:degrees(rotation)});
+        });
+        renderedCount += 1;
+        continue;
+      }
+      if (value.length > 1000) throw Object.assign(new Error("This field accepts up to 1,000 characters."),{code:"VALIDATION"});
       if (!value.trim())
         throw Object.assign(
           new Error("Add at least one non-empty text or signature field."),
@@ -373,11 +390,12 @@ export async function saveCustomerPdfVersion({
   annotations,
   baseVersionId,
   actor,
+  billingEmail,
   guided = false,
 }) {
   const source = pdfEntry(customer, entryId);
   if(source.kind === "proposal") throw Object.assign(new Error("Proposals do not require signatures. Convert the Proposal to an Agreement first."),{code:"VALIDATION"});
-  if(isAgreement(source)) return (await import("@/lib/customer-agreement-submission")).submitCustomerAgreement({customer,entry:source,annotations,baseVersionId,actor});
+  if(isAgreement(source)) return (await import("@/lib/customer-agreement-submission")).submitCustomerAgreement({customer,entry:source,annotations,baseVersionId,actor,billingEmail});
   if (source.kind === "coc") throw Object.assign(new Error("Certificates are immutable."), { code: "CONFLICT" });
   const entry = source,
     normalizedAnnotations = guided ? validateGuidedAnnotations(entry, annotations) : annotations,

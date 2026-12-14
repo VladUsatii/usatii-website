@@ -72,6 +72,7 @@ async function aclOriginalPOST(request, { params }) {
             actor,
           })
         : body.action === "save_draft" ? await saveCustomerAgreementDraft({ customer, entryId, annotations: body.annotations, baseVersionId: body.baseVersionId, actor }) : await saveCustomerPdfVersion({
+            billingEmail: body.billingEmail,
             customer,
             entryId,
             annotations: body.annotations,

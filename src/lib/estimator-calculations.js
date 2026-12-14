@@ -1,4 +1,4 @@
-import { calculateEstimateDiscounts } from "./estimate-discounts";
+import { calculateEstimateDiscounts } from "./estimate-discounts.js";
 
 export function estimateLineTotal(line){return Number(line?.quantity||0)*Number(line?.unitPrice||0);}
 export function isIncludedEstimateLine(line){return String(line?.group||"Included").trim().toLowerCase()!=="options"&&line?.optional!==true;}

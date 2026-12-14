@@ -113,7 +113,7 @@ function appointmentOwnerKeys(item = {}) {
 }
 
 export async function createEntry(customerId,payload,actor,{trustedDocument=false,appointmentKey=null}={}){
-  if(!trustedDocument && ["agreementSubmission","estimateSnapshot","templateVersion","formFields","pdfDraft"].some(key=>Object.hasOwn(payload.metadata||{},key)))throw Object.assign(new Error("Generated signing fields can only be created by the document workflow."),{code:"VALIDATION"});
+  if(!trustedDocument && ["paypalInvoice","agreementSubmission","estimateSnapshot","templateVersion","formFields","pdfDraft"].some(key=>Object.hasOwn(payload.metadata||{},key)))throw Object.assign(new Error("Generated signing fields can only be created by the document workflow."),{code:"VALIDATION"});
   await ensureCustomersSchema();
   await assertGovernmentWriteAccess(customerId, actor);
   const type=text(payload.type,40);
@@ -280,7 +280,7 @@ export async function updateEntry(customerId,entryId,payload,actor){
   await assertGovernmentWriteAccess(customerId, actor);
   const rows=await sql()`SELECT * FROM customer_entries WHERE id=${entryId} AND customer_id=${customerId} LIMIT 1`;
   if(rows[0]?.metadata?.agreementSubmission?.status==="submitted")throw Object.assign(new Error("Signed Agreements are retained unchanged."),{code:"CONFLICT"});
-  if(payload.metadata)for(const key of ["agreementSubmission","estimateSnapshot","templateVersion","formFields","pdfDraft"]){if(JSON.stringify(payload.metadata[key])!==JSON.stringify(rows[0]?.metadata?.[key]))throw Object.assign(new Error("Use the document workflow to change generated signing information."),{code:"VALIDATION"});}
+  if(payload.metadata)for(const key of ["paypalInvoice","agreementSubmission","estimateSnapshot","templateVersion","formFields","pdfDraft"]){if(JSON.stringify(payload.metadata[key])!==JSON.stringify(rows[0]?.metadata?.[key]))throw Object.assign(new Error("Use the document workflow to change generated signing information."),{code:"VALIDATION"});}
   if(rows[0]?.type==="appointment")return updateCalendarAppointment(entryId,payload,actor);
   return updateEntryLegacy(customerId,entryId,payload,actor);
 }

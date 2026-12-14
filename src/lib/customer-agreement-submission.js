@@ -1,3 +1,4 @@
+import { deliverAgreementInvoice } from "./agreement-invoice-delivery.js";
 import { pdfStorage } from "@/lib/customer-pdf-storage";
 import 'server-only';
 import { createHash, randomUUID } from 'node:crypto';
@@ -7,7 +8,7 @@ import { customerPdfKey, readCustomerObject, writeCustomerObject } from '@/lib/c
 import { isRepresentativeField, AGREEMENT_TEMPLATE_VERSION, normalizeAgreementFields } from '@/lib/agreement-signing-policy';
 import { applyPdfAnnotations } from '@/lib/customer-pdf-editor';
 
-export async function submitCustomerAgreement({customer, entry, annotations, baseVersionId, actor}) {
+export async function submitCustomerAgreement({customer, entry, annotations, baseVersionId, actor, billingEmail}) {
   const conflict=message=>{throw Object.assign(new Error(message),{code:'CONFLICT'});};
   if (entry.metadata?.agreementSubmission?.status==='submitted' || Number(entry.metadata?.signatureCount)>0) conflict('This Agreement is already signed. Its signed pack cannot be edited.');
   if (entry.metadata?.templateVersion!==AGREEMENT_TEMPLATE_VERSION) conflict('Prepare this Agreement again from its Proposal to load the complete signing fields.');
@@ -22,11 +23,27 @@ export async function submitCustomerAgreement({customer, entry, annotations, bas
   const bytes=await applyPdfAnnotations(await readCustomerObject(entry.metadata?.pdfDraft?.baseStorageKey || entry.storageKey),fields);
   const versionId=randomUUID(),storageKey=customerPdfKey({customerId:customer.id,fileId:`agreement-${versionId}`,fileName:'signed-agreement-pack.pdf'});
   const signedAt=now.toISOString(),sha256=createHash('sha256').update(bytes).digest('hex');
-  const metadata={...entry.metadata,storage:pdfStorage(storageKey),pdfDraft:null,signatureStatus:'signed',signedAt,signatureCount:fields.filter(field=>['signature','initials'].includes(field.fieldType)).length,
+  const email = String(actor.id && billingEmail !== undefined ? billingEmail : customer.email || entry.metadata.signatureInvite?.email || (!actor.id && actor.email) || "").trim();
+  if (email && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email)) {
+    throw Object.assign(new Error("Check the Operator billing email or leave it blank to invoice later."),{code:"VALIDATION"});
+  }
+  const paypalInvoice = Number(entry.metadata.estimateSnapshot?.metadata?.total) > 0
+    ? {status:"pending", email} : {status:"not_due"};
+  const metadata={...entry.metadata,paypalInvoice,storage:pdfStorage(storageKey),pdfDraft:null,signatureStatus:'signed',signedAt,signatureCount:fields.filter(field=>['signature','initials'].includes(field.fieldType)).length,
     pdfCurrentVersionId:versionId,pdfVersions:[...(entry.metadata.pdfVersions || [{id:'original',storageKey:entry.storageKey,sizeBytes:entry.sizeBytes,createdAt:entry.createdAt,label:'Unsigned Agreement'}]),{id:versionId,storageKey,sizeBytes:bytes.length,createdAt:signedAt,label:'Submitted signed pack'}],
     agreementSubmission:{status:'submitted',repSigned,operatorSigned:true,signedAt,sha256,representative,operator:actor.id?{name:customer.name}:{name:actor.name,email:actor.email},completedFieldIds:fields.map(field=>field.fieldId)},
     ...(entry.metadata.signatureInvite?{signatureInvite:{...entry.metadata.signatureInvite,status:'completed',consumedAt:signedAt,tokenHash:''}}:{})};
   await writeCustomerObject(storageKey,bytes,{contentType:'application/pdf'});
   // Retain the uploaded blob on an ambiguous database failure: it may already be committed.
-  return finalizeCustomerAgreement(customer.id,entry.id,{expectedStorageKey:entry.storageKey,storageKey,sizeBytes:bytes.length,metadata,expectedInviteTokenHash:actor.id?null:entry.metadata?.signatureInvite?.tokenHash},actor.id);
+  const signed = await finalizeCustomerAgreement(customer.id,entry.id,{expectedStorageKey:entry.storageKey,storageKey,sizeBytes:bytes.length,metadata,expectedInviteTokenHash:actor.id?null:entry.metadata?.signatureInvite?.tokenHash},actor.id);
+  if (paypalInvoice.status === "pending") {
+    try {
+      const result = await deliverAgreementInvoice(customer.id, entry.id);
+      if (result) signed.metadata.paypalInvoice = result;
+    } catch {
+      // Signing has committed. Keep the queued record available for recovery.
+      console.error("Unable to update invoice delivery state", {entryId:entry.id});
+    }
+  }
+  return signed;
 }

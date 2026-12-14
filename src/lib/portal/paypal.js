@@ -160,6 +160,7 @@ async function getAccessToken(config) {
       'Content-Type': 'application/x-www-form-urlencoded',
     },
     body: 'grant_type=client_credentials',
+    signal: AbortSignal.timeout(8000),
     cache: 'no-store',
   });
 
@@ -183,7 +184,7 @@ async function getAccessToken(config) {
   return cachedToken.token;
 }
 
-async function paypalRequest(path, { method = 'GET', query = null, body = null } = {}) {
+async function paypalRequest(path, { method = 'GET', query = null, body = null, requestId } = {}) {
   const config = getPayPalConfig();
   const accessToken = await getAccessToken(config);
 
@@ -200,11 +201,13 @@ async function paypalRequest(path, { method = 'GET', query = null, body = null }
     : `${config.baseUrl}${path}`;
 
   const response = await fetch(url, {
+    signal: AbortSignal.timeout(8000),
     method,
     headers: {
       Authorization: `Bearer ${accessToken}`,
       Accept: 'application/json',
       ...(body ? { 'Content-Type': 'application/json' } : {}),
+      ...(requestId ? { 'PayPal-Request-Id': requestId, Prefer: 'return=representation' } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
     cache: 'no-store',
@@ -811,4 +814,12 @@ export async function getPayPalRevenueSnapshot({
     transactions,
     warnings,
   };
+}
+
+export function agreementPayPalRequest(path, body, requestId) {
+  const base = getPayPalBaseUrl();
+  if (base !== SANDBOX_BASE_URL && !(base === LIVE_BASE_URL && process.env.VERCEL_ENV === 'production')) {
+    throw new PayPalConfigError('Live agreement invoices require a production deployment.');
+  }
+  return paypalRequest('/v2/invoicing/' + path, {method: body ? 'POST' : 'GET', body, requestId});
 }

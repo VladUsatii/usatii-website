@@ -10,6 +10,8 @@ register('data:text/javascript,' + encodeURIComponent(`
   export function resolve(name, context, next) {
     const mocks = {
       'server-only': '',
+      '@/lib/staff-users': 'export const findStaffUserById = id => ({id,status:"active",name:"Test Staff",email:"staff@example.com"})',
+      './portal/paypal.js': 'export const agreementPayPalRequest = (...args) => globalThis.fixture.paypal(...args)',
       '@/lib/database': 'export const neon = () => globalThis.fixture.sql',
       '@/lib/files/storage-references': 'export const hasFileReferences = () => false',
       '@/lib/estimator-store': 'export const getCatalogProduct = id => ({id}), getCatalogProductImage = () => null',
@@ -66,7 +68,24 @@ test('generate, reopen, convert and save a draft without R2', async t => {
   const agreement = await generateCustomerAgreement({...args,proposalId:proposal.id});
   assert.deepEqual(agreement.metadata.estimateSnapshot.metadata.paymentSchedule,paymentSchedule);
   const original = agreement.storageKey;
-  const draft = await saveCustomerAgreementDraft({customer:await store.getCustomer(1),entryId:agreement.id,annotations:[],baseVersionId:'original',actor:{id:'3'}});
+  const scope = {id:"scope",fieldId:"agreement.project_details",type:"text",
+    value:"NFC Digital Loyalty System: " + "Custom-branded digital rewards and NFC enrollment. ".repeat(28) + "\n\nDelivery acceptance marker"};
+  const scopeField = agreement.metadata.formFields.find(f=>f.id===scope.fieldId);
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  async function verifyScope(key) {
+    const pdf = await getDocument({data:new Uint8Array(await readCustomerObject(key)),isEvalSupported:false}).promise;
+    try {
+      const content = await (await pdf.getPage(scopeField.pageIndex+1)).getTextContent();
+      const first = content.items.find(item=>item.str.startsWith("NFC Digital"));
+      const last = content.items.find(item=>item.str.includes("Delivery acceptance marker"));
+      assert.ok(first && last);
+      assert.ok(Math.abs(first.transform[5] - (792*(1-scopeField.y)-14)) < 1);
+      assert.ok(last.transform[5] < first.transform[5]-40);
+      assert.ok(last.transform[5] > 792*(1-scopeField.y-scopeField.height));
+    } finally {await pdf.destroy();}
+  }
+  const draft = await saveCustomerAgreementDraft({customer:await store.getCustomer(1),entryId:agreement.id,annotations:[scope],baseVersionId:'original',actor:{id:'3'}});
+  await verifyScope(draft.storageKey);
   assert.notEqual(draft.storageKey, original);
   assert.equal(await pages(draft.storageKey),await pages(original));
   const deleted = await store.deleteEntry('1',draft.id,'3');
@@ -78,6 +97,46 @@ test('generate, reopen, convert and save a draft without R2', async t => {
     await assert.rejects(store.deleteEntry('1',replacement.id,'3'),{code:'CONFLICT'});
   }
   assert.ok((await store.getCustomer(1)).entries.some(entry=>entry.id===replacement.id));
+  await db.query("UPDATE customer_entries SET metadata=$1 WHERE id=$2",[JSON.stringify(replacement.metadata),replacement.id]);
+  const {submitCustomerAgreement} = await import('../../src/lib/customer-agreement-submission.js');
+  const {deliverAgreementInvoice} = await import('../../src/lib/agreement-invoice-delivery.js');
+  const {requiredAgreementFields} = await import('../../src/lib/agreement-signing-policy.js');
+  const fields = requiredAgreementFields(replacement.metadata.formFields, new Set());
+  const annotations = fields.map(field => ({fieldId:field.id,value:"Test",
+    type:["signature","initials"].includes(field.type) ? "typed-signature" : "text"}));
+  annotations.push(scope);
+  const submit = {customer:await store.getCustomer(1),entry:replacement,actor:{id:"3"},baseVersionId:"original",
+    billingEmail:"operator@example.com", annotations};
+  let sent = 0, created = 0, invoice;
+  globalThis.fixture.paypal = async (path,body) => {
+    if (path==="search-invoices") return {items:[]};
+    if (path==="invoices") {
+      created++;
+      invoice = {...body,id:"INV2-TEST",amount:{currency_code:"USD",value:"35.00"},status:"DRAFT"};
+      return invoice;
+    }
+    if (path==="invoices/INV2-TEST") return invoice;
+    if (path==="invoices/INV2-TEST/send" && body.send_to_recipient) {
+      sent++;
+      invoice.status="SENT";
+      throw new Error("Lost response after PayPal accepted the request");
+    }
+    throw new Error("Unexpected request");
+  };
+  await assert.rejects(submitCustomerAgreement({...submit,annotations:[]}),{code:"VALIDATION"});
+  assert.equal(created,0);
+  const signed = await submitCustomerAgreement(submit);
+  assert.equal(signed.status,"Signed");
+  await verifyScope(signed.storageKey);
+  assert.equal(signed.metadata.paypalInvoice.status,"failed");
+  assert.equal(sent,1);
+  assert.equal(invoice.primary_recipients[0].billing_info.email_address,submit.billingEmail);
+  assert.match(invoice.detail.note,/Hardware .*5.00.*Launch .*30.00/s);
+  const retried = await Promise.all([1,2].map(()=>deliverAgreementInvoice("1",replacement.id)));
+  assert.equal(retried.filter(result=>result?.status==="sent").length,1);
+  assert.equal(created,1);
+  assert.equal(sent,1);
+  assert.equal(await deliverAgreementInvoice("1",replacement.id),null);
   const key = customerPdfKey({customerId:'1',fileName:'large.pdf'});
   const bytes = Buffer.alloc(1100000, 5);
   await writeCustomerObject(key,bytes);

@@ -1,4 +1,5 @@
 "use client";
+import { layoutAgreementText } from "@/lib/library-pdf-text";
 import { librarySignatureInkFraction, scaleLibrarySignature } from "@/lib/library-signature-placement";
 import LibraryPdfFormField, { isEditablePdfField } from "./LibraryPdfFormField";
 import LibraryPdfTextBox from "./LibraryPdfTextBox";
@@ -218,7 +219,11 @@ export function PdfPages({ fillWidth = false, url, annotations, setAnnotations, 
             {annotations
               .filter((item) => item.pageIndex === page.index)
               .map((item) => (
-                <Annotation
+                item.fieldType === "textarea" && item.fieldId ? (
+                  <AgreementTextPreview key={item.id} item={item} page={page}
+                    edit={()=>onFieldClick?.(item.fieldId)}
+                    remove={()=>setAnnotations(current=>current.filter(a=>a.id!==item.id))}/>
+                ) : <Annotation
                   key={item.id}
                   item={item}
                   annotations={annotations}
@@ -328,6 +333,26 @@ function CanvasMount({ page, width, height }) {
     </div>
   );
 }
+function AgreementTextPreview({item,page,edit,remove}) {
+  const width = item.width * page.width / 1.35;
+  const height = item.height * page.height / 1.35;
+  const layout = layoutAgreementText(item.value,width,height,item.fontSize);
+  return <div className="absolute bg-white outline outline-1 outline-dashed outline-amber-600"
+    style={{left:item.x*100+"%",top:item.y*100+"%",width:item.width*100+"%",height:item.height*100+"%"}}
+    onPointerDown={event=>event.stopPropagation()} onClick={event=>event.stopPropagation()}>
+    <button type="button" className="block h-full w-full text-left" aria-label="Edit agreement text" onClick={edit}>
+      {layout.error ? <span className="text-xs text-red-700">{layout.error}</span> :
+        <svg viewBox={`0 0 ${width} ${height}`} width="100%" height="100%" className="block">
+          {layout.lines.map((line,i)=><text key={i} x={layout.padding}
+            y={layout.padding+layout.size+i*layout.leading} fontFamily="Helvetica, Arial, sans-serif"
+            fontSize={layout.size} fill="#141a29">{line}</text>)}
+        </svg>}
+    </button>
+    <button type="button" aria-label="Remove agreement text" onClick={remove}
+      className="absolute -right-5 top-0 rounded bg-white p-1 text-slate-500 hover:text-rose-700"><X className="h-3 w-3"/></button>
+  </div>;
+}
+
 function Annotation({ item, annotations, setAnnotations, previewAnnotations, commitAnnotationPreview, keyboardPlacement, onCopySignature, librarySignatureDisabled }) {
   const drag = useRef(null);
   const resize = useRef(null);
@@ -681,9 +706,10 @@ function InitialsDialog({ signerName, onClose, onAdd }) {
   );
 }
 
-function PdfTextDialog({ title, label, initialValue="", multiline=false, onClose, onAdd }) {
+function PdfTextDialog({ field, title, label, initialValue="", multiline=false, onClose, onAdd }) {
   const [value,setValue]=useState(initialValue);
-  return <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="pdf-text-dialog-title"><form className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" onSubmit={event=>{event.preventDefault();if(value.trim())onAdd(value.trim());}}><div className="flex items-start justify-between gap-4"><div><h2 id="pdf-text-dialog-title" className="mt-1 text-xl font-semibold">{title}</h2></div><button type="button" onClick={onClose} className="rounded-lg p-2 hover:bg-slate-100" aria-label="Close text field"><X className="h-5 w-5"/></button></div><label className="mt-5 block text-xs font-bold text-slate-500">{label}{multiline?<textarea autoFocus value={value} onChange={event=>setValue(event.target.value)} rows={4} className="mt-1 w-full rounded-lg border p-3 text-sm outline-none focus:border-stone-400"/>:<input autoFocus value={value} onChange={event=>setValue(event.target.value)} className="mt-1 h-9 w-full rounded-lg border px-3 text-sm outline-none focus:border-stone-400"/>}</label><div className="mt-6 flex justify-end gap-2"><button type="button" onClick={onClose} className="rounded-lg border px-4 py-2 font-medium">Cancel</button><button disabled={!value.trim()} className="rounded-lg border border-[#D1B064] bg-[#D1B064] px-4 py-2 font-semibold disabled:opacity-40">Add text</button></div></form></div>;
+  const error = multiline && field ? layoutAgreementText(value,field.width*612,field.height*792,field.fontSize).error : "";
+  return <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="pdf-text-dialog-title"><form className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" onSubmit={event=>{event.preventDefault();if(value.trim() && !error)onAdd(value.trim());}}><div className="flex items-start justify-between gap-4"><div><h2 id="pdf-text-dialog-title" className="mt-1 text-xl font-semibold">{title}</h2></div><button type="button" onClick={onClose} className="rounded-lg p-2 hover:bg-slate-100" aria-label="Close text field"><X className="h-5 w-5"/></button></div><label className="mt-5 block text-xs font-bold text-slate-500">{label}{multiline?<textarea autoFocus value={value} onChange={event=>setValue(event.target.value)} rows={10} className="mt-1 max-h-[45vh] w-full rounded-lg border p-3 text-sm font-normal leading-relaxed outline-none focus:border-stone-400"/>:<input autoFocus value={value} onChange={event=>setValue(event.target.value)} className="mt-1 h-9 w-full rounded-lg border px-3 text-sm outline-none focus:border-stone-400"/>}</label>{error && <p role="alert" className="text-sm text-red-700">{error}</p>}<div className="mt-6 flex justify-end gap-2"><button type="button" onClick={onClose} className="rounded-lg border px-4 py-2 font-medium">Cancel</button><button disabled={!value.trim() || Boolean(error)} className="rounded-lg border border-[#D1B064] bg-[#D1B064] px-4 py-2 font-semibold disabled:opacity-40">Add text</button></div></form></div>;
 }
 
 function RestoreVersionDialog({ version, discardsAnnotations, busy, onClose, onConfirm }) {
@@ -710,6 +736,7 @@ export function CustomerPdfEditor({ customerId, entryId, endpointOverride="", si
     [error, setError] = useState("");
   const agreement = state?.entry?.kind === "agreement" || state?.entry?.sourceDocumentKind === "agreement";
   const guided = agreement || requestedGuided;
+  const [billingEmail, setBillingEmail] = useState(null);
   const [submitted, setSubmitted] = useState(false);
   const annotations=annotationHistory.present;
   const dirty=JSON.stringify(annotations)!==JSON.stringify(state?.entry?.draftAnnotations || []);
@@ -797,6 +824,14 @@ export function CustomerPdfEditor({ customerId, entryId, endpointOverride="", si
         return;
       }
       setState(data.state);
+      const invoice = data.entry?.metadata?.paypalInvoice;
+      if (invoice && body.action === "submit") {
+        resetAnnotations();
+        setMessage(invoice.status === "sent" ? "Agreement signed. PayPal invoice sent to " + invoice.email + "."
+          : invoice.status === "not_due" ? "Agreement signed. No payment due."
+          : "Agreement signed. " + (invoice.message || "Check invoice delivery under Customers → Agreement."));
+        return;
+      }
       resetAnnotations(data.state?.entry?.draftAnnotations || []);
       if (data.entry?.id && String(data.entry.id) !== String(activeEntryId) && data.editorHref) {
         setActiveEntryId(String(data.entry.id));
@@ -862,7 +897,7 @@ export function CustomerPdfEditor({ customerId, entryId, endpointOverride="", si
     else setMessage("All agreement fields are complete. Review the document, then submit it.");
   }
   function addGuidedAnnotation(field,value){setSkippedFieldIds(current=>{const next=new Set(current);next.delete(field.id);return next;});setAnnotations(current=>[...current.filter(item=>item.fieldId!==field.id),{id:crypto.randomUUID(),fieldId:field.id,fieldType:field.type,...value,pageIndex:field.pageIndex,x:field.x,y:field.y,width:field.width,height:field.height,fontSize:field.fontSize||value.fontSize}]);advanceAfterField(field.id);}
-  function startField(index=activeFieldIndex){const field=formFields[index];if(!field)return;focusField(index);if(field.type==="signature"){const saved=guidedSignatures[agreementFieldSignerRole(field)];if(saved)addGuidedAnnotation(field,saved);else setDialog(true);}else if(field.type==="initials"){if(guidedInitials)addGuidedAnnotation(field,guidedInitials);else setInitialsDialog(true);}else setTextDialog({title:field.label,label:`${field.label}${field.required?"":" (optional)"}`,initialValue:suggestedAgreementFieldValue(field,state),field});}
+  function startField(index=activeFieldIndex){const field=formFields[index];if(!field)return;focusField(index);if(field.type==="signature"){const saved=guidedSignatures[agreementFieldSignerRole(field)];if(saved)addGuidedAnnotation(field,saved);else setDialog(true);}else if(field.type==="initials"){if(guidedInitials)addGuidedAnnotation(field,guidedInitials);else setInitialsDialog(true);}else setTextDialog({title:field.label,label:`${field.label}${field.required?"":" (optional)"}`,initialValue:annotations.find(item=>item.fieldId===field.id)?.value ?? suggestedAgreementFieldValue(field,state),field});}
   return (
     <main className="min-h-screen bg-slate-200 text-slate-950">
       <header className="sticky top-0 z-30 border-b bg-white shadow-sm">
@@ -898,12 +933,20 @@ export function CustomerPdfEditor({ customerId, entryId, endpointOverride="", si
             <PenLine className="h-4 w-4" />
             Signature
           </button>}
+          {agreement && !signingOnly && <label className="grid gap-1 text-xs font-semibold">
+            Operator billing email
+            <input type="email" className="rounded-lg border px-3 py-2 text-sm" placeholder="operator@example.com"
+              value={billingEmail ?? state.customer.email ?? ""} disabled={saving}
+              onChange={event=>setBillingEmail(event.target.value)}/>
+            <span className="font-normal">{(billingEmail ?? state.customer.email)?.trim() ? "PayPal will send the invoice on submission." : "No email yet. The invoice will wait."}</span>
+          </label>}
           {agreement && !signingOnly && <button type="button" disabled={!dirty || saving} onClick={()=>post({ action: "save_draft", baseVersionId: state.entry.currentVersionId, annotations })} className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-40">{saving?<Loader2 className="h-4 w-4 animate-spin"/>:<Save className="h-4 w-4"/>}{saving?"Saving…":"Save"}</button>}
           {(!agreement || (formFields.length>0 && !choiceError && missingRequiredFields.length===0 && annotations.some(item=>item.fieldType==="signature"))) && <button
             disabled={!annotations.length || saving || (guided && formFields.length>0 && missingRequiredFields.length>0)}
             onClick={() =>
               post({
                 action: agreement ? "submit" : "save",
+                billingEmail: agreement && !signingOnly ? (billingEmail ?? state.customer.email ?? "") : undefined,
                 baseVersionId: state.entry.currentVersionId,
                 annotations,
               })
@@ -951,7 +994,7 @@ export function CustomerPdfEditor({ customerId, entryId, endpointOverride="", si
             tool={tool}
             onPlaced={place}
             activeField={guided && !readOnlyCertificate ? activeField : null}
-            onFieldClick={() => startField()}
+            onFieldClick={id => startField(id ? formFields.findIndex(field=>field.id===id) : activeFieldIndex)}
             onReady={() => {
               if (!guided || readOnlyCertificate || !formFields.length) return;
               const first=nextAgreementFieldIndex(formFields,completedFieldIds,-1);
@@ -1026,7 +1069,7 @@ export function CustomerPdfEditor({ customerId, entryId, endpointOverride="", si
           }}
         />
       ) : null}
-      {textDialog?<PdfTextDialog multiline={textDialog.field?.type==="textarea"} title={textDialog.title} label={textDialog.label} initialValue={textDialog.initialValue||""} onClose={()=>setTextDialog(null)} onAdd={value=>{if(textDialog.field)addGuidedAnnotation(textDialog.field,{type:"text",value,fontSize:textDialog.field.fontSize||12});else setAnnotations(current=>[...current,{id:crypto.randomUUID(),type:"text",value,pageIndex:textDialog.pageIndex,x:textDialog.x,y:textDialog.y,width:textDialog.width,height:textDialog.height,fontSize:textDialog.fontSize}]);setTextDialog(null);}}/>:null}
+      {textDialog?<PdfTextDialog field={textDialog.field} multiline={textDialog.field?.type==="textarea"} title={textDialog.title} label={textDialog.label} initialValue={textDialog.initialValue||""} onClose={()=>setTextDialog(null)} onAdd={value=>{if(textDialog.field)addGuidedAnnotation(textDialog.field,{type:"text",value,fontSize:textDialog.field.fontSize||12});else setAnnotations(current=>[...current,{id:crypto.randomUUID(),type:"text",value,pageIndex:textDialog.pageIndex,x:textDialog.x,y:textDialog.y,width:textDialog.width,height:textDialog.height,fontSize:textDialog.fontSize}]);setTextDialog(null);}}/>:null}
       {restoreVersion?<RestoreVersionDialog version={restoreVersion} discardsAnnotations={Boolean(annotations.length)} busy={saving} onClose={()=>setRestoreVersion(null)} onConfirm={async()=>{await post({action:"restore",versionId:restoreVersion.id,baseVersionId:state.entry.currentVersionId});setRestoreVersion(null);}}/>:null}
     </main>
   );
