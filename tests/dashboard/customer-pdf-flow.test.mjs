@@ -54,11 +54,30 @@ test('generate, reopen, convert and save a draft without R2', async t => {
   assert.equal((await generateCustomerProposal(args)).id, proposal.id);
   const pages = async key => (await PDFDocument.load(await readCustomerObject(key))).getPageCount();
   assert.equal(await pages(proposal.storageKey),4);
+  const paymentSchedule = {id:"estimate-custom",name:"Custom schedule",milestones:[
+    {label:"Hardware",amount:5,paymentType:"fixed"},{label:"Launch",remainingBalance:true}
+  ]};
+  await db.query("UPDATE customer_entries SET metadata=metadata || $1::jsonb WHERE id=1",[JSON.stringify({paymentSchedule})]);
+  await assert.rejects(generateCustomerAgreement({...args,proposalId:proposal.id}),{code:"CONFLICT"});
+  const revised = await generateCustomerProposal(args);
+  assert.equal(revised.id,proposal.id);
+  assert.notEqual(revised.storageKey,proposal.storageKey);
+  assert.deepEqual(revised.metadata.estimateSnapshot.metadata.paymentSchedule,paymentSchedule);
   const agreement = await generateCustomerAgreement({...args,proposalId:proposal.id});
+  assert.deepEqual(agreement.metadata.estimateSnapshot.metadata.paymentSchedule,paymentSchedule);
   const original = agreement.storageKey;
   const draft = await saveCustomerAgreementDraft({customer:await store.getCustomer(1),entryId:agreement.id,annotations:[],baseVersionId:'original',actor:{id:'3'}});
   assert.notEqual(draft.storageKey, original);
   assert.equal(await pages(draft.storageKey),await pages(original));
+  const deleted = await store.deleteEntry('1',draft.id,'3');
+  assert.equal(deleted.id,draft.id);
+  const replacement = await generateCustomerAgreement({...args,proposalId:proposal.id});
+  assert.notEqual(replacement.id,draft.id);
+  for (const flags of [{signatureCount:1},{agreementSubmission:{status:'submitted'}},{signatureInvite:{status:'processing'}}]) {
+    await db.query("UPDATE customer_entries SET metadata=$1 WHERE id=$2",[JSON.stringify({...replacement.metadata,...flags}),replacement.id]);
+    await assert.rejects(store.deleteEntry('1',replacement.id,'3'),{code:'CONFLICT'});
+  }
+  assert.ok((await store.getCustomer(1)).entries.some(entry=>entry.id===replacement.id));
   const key = customerPdfKey({customerId:'1',fileName:'large.pdf'});
   const bytes = Buffer.alloc(1100000, 5);
   await writeCustomerObject(key,bytes);

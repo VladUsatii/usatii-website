@@ -31,19 +31,7 @@ export function calculateEstimateTotals(lines = [], { discountRate = 0, markupRa
   const total = subtotal - discount + markup + tax;
   return { subtotal, optionsSubtotal, discount, markup, tax, total };
 }
-export function paymentScheduleAmounts(total, schedule) {
-  const balance = Number(total || 0);
-  let allocated = 0;
-  return (schedule?.milestones || []).map((milestone) => {
-    const fixed = Number(milestone.amount || 0);
-    const cap = Number(milestone.maxAmount || 0);
-    let amount = fixed > 0 || milestone.paymentType === "fixed" ? fixed : balance * Number(milestone.percent || 0) / 100;
-    if (milestone.remainingBalance) amount = Math.max(0, balance - allocated);
-    if (cap > 0) amount = Math.min(amount, cap);
-    allocated += amount;
-    return { ...milestone, calculatedAmount: amount };
-  });
-}
+export { paymentScheduleAmounts } from "./payment-schedule.js";
 
 export function calculateMonthlyPayment({total=0,downPaymentRate=0,apr=0,termMonths=1}={}){const principal=Math.max(0,Number(total)||0)*(1-Math.max(0,Math.min(100,Number(downPaymentRate)||0))/100),rate=Math.max(0,Number(apr)||0)/1200,months=Math.max(1,Number(termMonths)||1),monthly=rate?principal*rate*Math.pow(1+rate,months)/(Math.pow(1+rate,months)-1):principal/months;return {principal,cashDown:Math.max(0,Number(total)||0)-principal,monthly};}
 const configuredCents=(item,key)=>{const pricing=item?.pricing||{};if(key==="price")return Number(pricing.msrp_cents||Number(pricing.product_price_cents||0)+Number(pricing.labor_price_cents||0)||0);return Number(pricing.cost_cents||0);};

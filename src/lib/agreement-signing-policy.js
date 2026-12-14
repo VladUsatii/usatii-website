@@ -1,6 +1,6 @@
 // Shared by the guided signer and server validation. Document content is never authority.
 export const AGREEMENT_TEMPLATE_VERSION = 'usatii-ny-services-v2';
-export const PROPOSAL_TEMPLATE_VERSION = 'usatii-ny-proposal-v3';
+export const PROPOSAL_TEMPLATE_VERSION = 'usatii-ny-proposal-v4';
 export const isAgreement = entry => entry?.kind === 'agreement' || entry?.metadata?.sourceDocumentKind === 'agreement';
 export const isRepresentativeField = field => field?.role === 'representative' || /representative|sales[_\s]*rep/i.test(`${field?.id || ''} ${field?.label || ''}`);
 export function operatorFields(fields = []) { return fields.filter(field => !isRepresentativeField(field)); }
@@ -32,4 +32,15 @@ export function normalizeAgreementFields(fields, annotations, representative, si
   const fullName=String(representative.name).trim(),initials=fullName.split(/\s+/).map(part=>part[0]).join('').toUpperCase();
   for(const field of fields.filter(isRepresentativeField)) normalized.push({fieldId:field.id,fieldType:field.type,type:field.type==='signature'?'typed-signature':'text',value:/date/i.test(field.label)?signedAt.toLocaleDateString('en-US',{timeZone:'America/New_York'}):field.type==='initials'?initials:fullName,pageIndex:field.pageIndex,x:field.x,y:field.y,width:field.width,height:field.height,fontSize:field.fontSize||12});
   return normalized;
+}
+
+export function agreementRemovalBlock(entry) {
+  const metadata = entry?.metadata || {};
+  if (!isAgreement(entry) && !metadata.agreementSubmission) return "";
+  if (metadata.agreementSubmission?.status === "submitted" || metadata.signatureStatus === "signed" ||
+      metadata.signedAt || Number(metadata.signatureCount) > 0 || metadata.signatureInvite?.status === "completed") {
+    return "Signed agreements are retained and cannot be removed.";
+  }
+  if (metadata.signatureInvite?.status === "processing") return "Signing is in progress. Refresh before removing this agreement.";
+  return "";
 }

@@ -1,3 +1,4 @@
+import { paymentScheduleAmounts, scheduleError } from "./payment-schedule.js";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import fontkit from "@pdf-lib/fontkit";
@@ -93,8 +94,8 @@ export async function buildAgreementPdf({ customer, estimate, beforePhotos = [],
       if (number === 5) {
         ["Operator 1", "Operator 2", "USATII Representative"].forEach((label, i) =>
           drawPx(page, label, 94 + i * 375, 471, 20, bold));
-        ["First milestone (25%)", "Progress payment (25%)", "Final payment (50%)"].forEach((label, i) =>
-          drawPx(page, label, 676, 279 + i * 28, 20));
+        // The master has a baked-in Deposit label. Replace the entire schedule body.
+        page.drawRectangle({x:x(660), y:y(363), width:x(540), height:x(151), color:rgb(1,1,1)});
       }
       if (number === 33) logo(page, 1000, 25, 205);
     }
@@ -167,7 +168,7 @@ export async function buildAgreementPdf({ customer, estimate, beforePhotos = [],
           [688,"The final balance is payable at the agreed handoff milestone, subject to the signed payment schedule."],
           [791,"Changes after acceptance, new features and ongoing support require a separate written scope unless the order already includes them."],
         ].forEach(([top,body])=>{blank(49,top+44,84,"Initials");block(top+25,"",body,161,1040,22);});
-        block(977, "Payment schedule", "The deposit counts toward the total. The percentages on the order apply to the remaining balance. The parties will identify the first and progress milestones in writing before those payments become due.");
+        block(977, "Payment schedule", "The payment schedule on the order lists the amounts due at each milestone. Percentages are calculated on the total contract amount. Any deposit counts toward that total.");
         blank(103,1287,303,"USATII Representative");
         [1243,1307].forEach((top,i)=>{blank(522,top+44,303,`Operator ${i+1} signature`);blank(922,top+44,303,"Date");});
         break;
@@ -383,15 +384,39 @@ export async function buildAgreementPdf({ customer, estimate, beforePhotos = [],
   drawPx(totals, isProposal ? estimate.title || "Operator Proposal" : "COPY OF CONTRACT", 570, 106, 19);
   drawPx(totals, salesName, 849, 106, 19);
   const total = Number(metadata.total || 0);
-  const deposit = Math.min(1000, total);
-  const material = Math.max(0, (total - deposit) * 0.25);
-  const progress = Math.max(0, (total - deposit) * 0.25);
-  const final = Math.max(0, total - deposit - material - progress);
+  const schedule = metadata.paymentSchedule;
+  const error = scheduleError(total, schedule);
+  if (error) throw Object.assign(new Error(error + " Edit the estimate payment schedule."), {code:"VALIDATION"});
+  const payments = schedule ? paymentScheduleAmounts(total, schedule) : [{label:"Single payment", calculatedAmount:total}];
+  const rows = payments.map(row => {
+    const percentage = !row.remainingBalance && !row.maxAmount && !Number(row.amount) && row.paymentType !== "fixed" && row.percent;
+    return {label: clean(row.label) + (percentage ? ` (${row.percent}%)` : ""), amount:money(row.calculatedAmount)};
+  });
+  const detailed = rows.length > 4 || rows.some(row => regular.widthOfTextAtSize(row.label, 19) > 350);
+  function drawScheduleDetails() {
+    if (!detailed) return;
+    let page, top = 1600;
+    for (const row of rows) {
+      const lines = wrap(row.label, regular, 22, 890);
+      if (top + lines.length * 32 > 1510) {
+        page = pdf.addPage([WIDTH, HEIGHT]);
+        logo(page, 82, 39, 228);
+        drawPx(page, "Payment Schedule", 82, 180, 32, bold);
+        top = 245;
+      }
+      lines.forEach((line,i) => drawPx(page,line,82,top + i * 32,Math.min(22,890 / regular.widthOfTextAtSize(line,1))));
+      drawPx(page,row.amount,1190 - regular.widthOfTextAtSize(row.amount,22),top,22);
+      top += lines.length * 32 + 14;
+    }
+  }
   [[metadata.subtotal, 251], [-Number(metadata.discount || 0), 279], [total, 308]].forEach(([value, top]) => {
     const text = money(value); drawPx(totals, text, 610 - regular.widthOfTextAtSize(text, 9.2) / SCALE, top, 19);
   });
-  [[deposit, 251], [material, 279], [progress, 307], [final, 335]].forEach(([value, top]) => {
-    const text = money(value); drawPx(totals, text, 1190 - regular.widthOfTextAtSize(text, 9.2) / SCALE, top, 19);
+  const summary = detailed ? [{label:"See attached payment schedule", amount:money(total)}] : rows;
+  summary.forEach(({label,amount},i) => {
+    const top = 251 + i * 28;
+    drawPx(totals,label,676,top,19);
+    drawPx(totals,amount,1190 - regular.widthOfTextAtSize(amount,19),top,19);
   });
 
   if (isProposal) {
@@ -402,6 +427,7 @@ export async function buildAgreementPdf({ customer, estimate, beforePhotos = [],
       if (page === pdf.getPage(1) || page === totals) { page.drawRectangle({x:x(558),y:y(89),width:x(263),height:x(43),color:rgb(1,1,1)}); drawPx(page, "Proposal", 570, 70, 18, bold); }
       page.drawRectangle({x:0,y:0,width:WIDTH,height:35,color:rgb(1,1,1)});
     }
+    drawScheduleDetails();
     if (items.length) {
       const perPage = 12;
       for (let start = 0; start < items.length; start += perPage) {
@@ -441,6 +467,7 @@ export async function buildAgreementPdf({ customer, estimate, beforePhotos = [],
   formBox(totals, {id:"agreement.representative_date",label:"Representative date",left:944,top:600,width:238,height:44});
 
 
+  drawScheduleDetails();
   const page6 = await addMaster(6);
   formLine(page6, { left: 65, right: 368, lineTop: 941, label: "Operator 1 printed name", value: customer.name, valueLeft: 65 });
   formLine(page6, { left: 494, right: 795, lineTop: 941, label: "Operator 1 signature" });

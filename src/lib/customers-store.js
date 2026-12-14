@@ -1,3 +1,4 @@
+import { agreementRemovalBlock } from "@/lib/agreement-signing-policy";
 import {portalDatabaseUrl} from '@/lib/portal/database';
 import "server-only";
 
@@ -258,12 +259,16 @@ export async function deleteEntry(customerId, entryId, actor) {
   await assertGovernmentWriteAccess(customerId, actor);
   const existing = await sql()`SELECT * FROM customer_entries WHERE id=${entryId} AND customer_id=${customerId} LIMIT 1`;
   if (!existing[0]) return null;
-  if(existing[0].metadata?.agreementSubmission?.status==="submitted")throw Object.assign(new Error("Signed Agreements are retained unchanged."),{code:"CONFLICT"});
+  const block = agreementRemovalBlock(existing[0]);
+  if (block) throw Object.assign(new Error(block), {code:"CONFLICT"});
   if(existing[0].metadata?.dispatchId)throw Object.assign(new Error("Cancel this crew schedule in Installers → Schedule so the crew is notified."),{code:"VALIDATION"});
   if (existing[0].type === "folder") {
     await sql()`UPDATE customer_entries SET folder_id=NULL,updated_at=NOW() WHERE customer_id=${customerId} AND folder_id=${entryId}`;
   }
-  const rows = await sql()`DELETE FROM customer_entries WHERE id=${entryId} AND customer_id=${customerId} RETURNING *`;
+  // A signature or version may have been saved since the permission check.
+  const rows = await sql()`DELETE FROM customer_entries WHERE id=${entryId} AND customer_id=${customerId}
+    AND metadata IS NOT DISTINCT FROM ${JSON.stringify(existing[0].metadata)}::jsonb RETURNING *`;
+  if (!rows.length) throw Object.assign(new Error("The entry changed. Refresh before removing it."), {code:"CONFLICT"});
   await audit(customerId, `${rows[0].type}.deleted`, `Removed ${rows[0].title || rows[0].name || rows[0].type}`, actor, { entryId: String(entryId) });
   return mapChild(rows[0]);
 }

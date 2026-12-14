@@ -40,14 +40,23 @@ async function documentAssets(customer,estimate,{includeAttachments=true}={}){
   return {photoEntries,beforePhotos,attachmentEntries,attachments,productImages};
 }
 
+function samePaymentTerms(a, b) {
+  return a?.total === b?.total && JSON.stringify(a?.paymentSchedule ?? null) === JSON.stringify(b?.paymentSchedule ?? null);
+}
+
 export async function generateCustomerProposal({customerId,estimateId,actorUserId,actorEmail,refresh=false}={}){
   const customer=await getCustomer(customerId);if(!customer)throw Object.assign(new Error("Customer not found."),{code:"NOT_FOUND"});
   const estimate=(customer.entries||[]).find((entry)=>String(entry.id)===String(estimateId)&&entry.metadata?.estimate);if(!estimate)throw Object.assign(new Error("Estimate not found."),{code:"NOT_FOUND"});
-  const existing=(customer.entries||[]).find((entry)=>entry.type==="file"&&entry.kind==="proposal"&&String(entry.metadata?.sourceEstimateId||"")===String(estimate.id)&&entry.metadata?.archived!==true&&entry.status!=="Archived");if (existing && !refresh && (existing.metadata?.templateVersion === PROPOSAL_TEMPLATE_VERSION ||
-    Number(existing.metadata?.signatureCount) > 0 || customer.entries.some(entry =>
-      entry.kind === "agreement" && String(entry.metadata?.sourceProposalId) === String(existing.id) &&
-      (entry.metadata?.templateVersion === AGREEMENT_TEMPLATE_VERSION || entry.metadata?.agreementSubmission?.status === "submitted" || Number(entry.metadata?.signatureCount) > 0)))) return existing;
-  if(existing&&(Number(existing.metadata?.signatureCount)>0||(customer.entries||[]).some(entry=>entry.kind==='agreement'&&String(entry.metadata?.sourceProposalId)===String(existing.id)&&(Number(entry.metadata?.signatureCount)>0||entry.metadata?.templateVersion===AGREEMENT_TEMPLATE_VERSION))))throw Object.assign(new Error("This Proposal is already in use. Create a new estimate version for a new Proposal."),{code:"CONFLICT"});
+  const existing=(customer.entries||[]).find((entry)=>entry.type==="file"&&entry.kind==="proposal"&&String(entry.metadata?.sourceEstimateId||"")===String(estimate.id)&&entry.metadata?.archived!==true&&entry.status!=="Archived");
+  const snapshot = existing?.metadata?.estimateSnapshot?.metadata;
+  const samePayments = samePaymentTerms(snapshot, estimate.metadata);
+  if (existing) {
+    const linked = customer.entries.find(entry => entry.kind === "agreement" && entry.status !== "Archived" &&
+      String(entry.metadata?.sourceProposalId) === String(existing.id));
+    const locked = Number(existing.metadata?.signatureCount) > 0 || linked;
+    if (!refresh && samePayments && (locked || existing.metadata?.templateVersion === PROPOSAL_TEMPLATE_VERSION)) return existing;
+    if (locked) throw Object.assign(new Error("This proposal is already in use. Duplicate the estimate to prepare new payment terms, or remove its unsigned agreement draft first."), {code:"CONFLICT"});
+  }
   const assets=await documentAssets(customer,estimate,{includeAttachments:false}),generatedAt=new Date();
   const attachmentIds=new Set([...(estimate.metadata?.files||[]),...(estimate.metadata?.lineItems||[]).flatMap(line=>line.files||[])].map(file=>String(file?.id||"")));
   const agreementAttachmentSnapshots=[...attachmentIds].filter(Boolean).map(id=>{
@@ -77,6 +86,10 @@ export async function generateCustomerAgreement({customerId,estimateId,proposalI
   if(!estimate)throw Object.assign(new Error("Refresh this older Proposal before converting it, so the Agreement uses the exact work and price you reviewed."),{code:"VALIDATION"});
   const existing=(customer.entries||[]).find(entry=>entry.type==='file'&&entry.kind==='agreement'&&String(entry.metadata?.sourceProposalId)===String(proposal.id)&&entry.status!=='Archived');
   if(existing&&(existing.metadata?.agreementSubmission?.status==="submitted"||existing.metadata?.templateVersion===AGREEMENT_TEMPLATE_VERSION||Number(existing.metadata?.signatureCount||0)>0))return existing;
+  const liveEstimate = customer.entries.find(entry => String(entry.id) === String(estimateId) && entry.metadata?.estimate);
+  if (liveEstimate && !samePaymentTerms(liveEstimate.metadata, estimate.metadata)) {
+    throw Object.assign(new Error("Payment terms changed. Refresh the proposal and review the new amounts before preparing the agreement."), {code:"CONFLICT"});
+  }
   const estimateSnapshot=structuredClone(estimate);
   const assets=await documentAssets(customer,estimate);
   const productDocuments=await resolveAgreementProductDocuments(estimate.agreementDocuments||[],assets.attachments);
