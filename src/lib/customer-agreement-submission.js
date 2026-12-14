@@ -1,8 +1,9 @@
+import { pdfStorage } from "@/lib/customer-pdf-storage";
 import 'server-only';
 import { createHash, randomUUID } from 'node:crypto';
 import { findStaffUserById } from '@/lib/staff-users';
 import { finalizeCustomerAgreement } from '@/lib/customers-store';
-import { customerObjectKey, readCustomerObject, writeCustomerObject } from '@/lib/customer-r2';
+import { customerPdfKey, readCustomerObject, writeCustomerObject } from '@/lib/customer-r2';
 import { isRepresentativeField, AGREEMENT_TEMPLATE_VERSION, normalizeAgreementFields } from '@/lib/agreement-signing-policy';
 import { applyPdfAnnotations } from '@/lib/customer-pdf-editor';
 
@@ -19,9 +20,9 @@ export async function submitCustomerAgreement({customer, entry, annotations, bas
   const repSigned=fields.some(a=>a.fieldType==="signature"&&entry.metadata.formFields.some(f=>f.id===a.fieldId&&isRepresentativeField(f)));
   if(!repSigned)conflict("A representative signature is required for submission.");
   const bytes=await applyPdfAnnotations(await readCustomerObject(entry.metadata?.pdfDraft?.baseStorageKey || entry.storageKey),fields);
-  const versionId=randomUUID(),storageKey=customerObjectKey({customerId:customer.id,fileId:`agreement-${versionId}`,fileName:'signed-agreement-pack.pdf'});
+  const versionId=randomUUID(),storageKey=customerPdfKey({customerId:customer.id,fileId:`agreement-${versionId}`,fileName:'signed-agreement-pack.pdf'});
   const signedAt=now.toISOString(),sha256=createHash('sha256').update(bytes).digest('hex');
-  const metadata={...entry.metadata,pdfDraft:null,signatureStatus:'signed',signedAt,signatureCount:fields.filter(field=>['signature','initials'].includes(field.fieldType)).length,
+  const metadata={...entry.metadata,storage:pdfStorage(storageKey),pdfDraft:null,signatureStatus:'signed',signedAt,signatureCount:fields.filter(field=>['signature','initials'].includes(field.fieldType)).length,
     pdfCurrentVersionId:versionId,pdfVersions:[...(entry.metadata.pdfVersions || [{id:'original',storageKey:entry.storageKey,sizeBytes:entry.sizeBytes,createdAt:entry.createdAt,label:'Unsigned Agreement'}]),{id:versionId,storageKey,sizeBytes:bytes.length,createdAt:signedAt,label:'Submitted signed pack'}],
     agreementSubmission:{status:'submitted',repSigned,operatorSigned:true,signedAt,sha256,representative,operator:actor.id?{name:customer.name}:{name:actor.name,email:actor.email},completedFieldIds:fields.map(field=>field.fieldId)},
     ...(entry.metadata.signatureInvite?{signatureInvite:{...entry.metadata.signatureInvite,status:'completed',consumedAt:signedAt,tokenHash:''}}:{})};

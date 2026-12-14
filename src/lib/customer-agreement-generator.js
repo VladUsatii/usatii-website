@@ -1,8 +1,9 @@
+import { pdfStorage } from "@/lib/customer-pdf-storage";
 import { catalogPictureBytes, catalogPicturePath } from "@/lib/catalog-picture";
 import "server-only";
 import { buildAgreementPdf } from "@/lib/agreement-pdf";
 import { createGeneratedAgreementEntry, createGeneratedProposalEntry, getCustomer, replaceCustomerFileVersion } from "@/lib/customers-store";
-import { customerObjectKey, deleteCustomerObject, readCustomerObject, writeCustomerObject } from "@/lib/customer-r2";
+import { customerPdfKey, deleteCustomerObject, readCustomerObject, writeCustomerObject } from "@/lib/customer-r2";
 import { snapshotAgreementDocuments, resolveAgreementProductDocuments } from "@/lib/agreement-product-documents";
 import { getCatalogProductImage } from "@/lib/estimator-store";
 
@@ -56,13 +57,13 @@ export async function generateCustomerProposal({customerId,estimateId,actorUserI
   }).filter(entry=>entry.mimeType==='application/pdf'||/\.pdf$/i.test(entry.name||''));
   const estimateSnapshot={...structuredClone(estimate),agreementAttachmentSnapshots,agreementDocuments:await snapshotAgreementDocuments(estimate)};
   const pdf=await buildAgreementPdf({customer,estimate,beforePhotos:assets.beforePhotos,productImages:assets.productImages,generatedAt,documentKind:"proposal"});
-  const fileName=`${safeName(customer.jobName||customer.name)}-${safeName(estimate.title)}-proposal.pdf`,storageKey=customerObjectKey({customerId,fileName});
+  const fileName=`${safeName(customer.jobName||customer.name)}-${safeName(estimate.title)}-proposal.pdf`,storageKey=customerPdfKey({customerId,fileName});
   await writeCustomerObject(storageKey,pdf,{contentType:"application/pdf"});
   if(existing){
     const versionId=crypto.randomUUID();
-    return replaceCustomerFileVersion(customerId,existing.id,{expectedStorageKey:existing.storageKey,storageKey,sizeBytes:pdf.length,metadata:{...existing.metadata,templateVersion:PROPOSAL_TEMPLATE_VERSION,estimateSnapshot,generatedAt:generatedAt.toISOString(),pdfCurrentVersionId:versionId,pdfVersions:[...(existing.metadata?.pdfVersions||[{id:'original',storageKey:existing.storageKey,sizeBytes:existing.sizeBytes,label:'Original Proposal'}]),{id:versionId,storageKey,sizeBytes:pdf.length,createdAt:generatedAt.toISOString(),label:'Proposal without signing paperwork'}]}},actorUserId);
+    return replaceCustomerFileVersion(customerId,existing.id,{expectedStorageKey:existing.storageKey,storageKey,sizeBytes:pdf.length,metadata:{...existing.metadata,storage:pdfStorage(storageKey),templateVersion:PROPOSAL_TEMPLATE_VERSION,estimateSnapshot,generatedAt:generatedAt.toISOString(),pdfCurrentVersionId:versionId,pdfVersions:[...(existing.metadata?.pdfVersions||[{id:'original',storageKey:existing.storageKey,sizeBytes:existing.sizeBytes,label:'Original Proposal'}]),{id:versionId,storageKey,sizeBytes:pdf.length,createdAt:generatedAt.toISOString(),label:'Proposal without signing paperwork'}]}},actorUserId);
   }
-  const result=await createGeneratedProposalEntry(customerId,{type:"file",name:fileName,title:`${estimate.title} Proposal`,kind:"proposal",mimeType:"application/pdf",sizeBytes:pdf.length,storageKey,status:"Ready for Review",metadata:{storage:"cloudflare_r2",customerSection:"proposal",source:"generated_from_estimate",sourceEstimateId:estimate.id,generatedAt:generatedAt.toISOString(),templateVersion:PROPOSAL_TEMPLATE_VERSION,estimateSnapshot}},actorUserId);if(!result.created)await deleteCustomerObject(storageKey).catch(()=>{});return result.entry;
+  const result=await createGeneratedProposalEntry(customerId,{type:"file",name:fileName,title:`${estimate.title} Proposal`,kind:"proposal",mimeType:"application/pdf",sizeBytes:pdf.length,storageKey,status:"Ready for Review",metadata:{storage:pdfStorage(storageKey),customerSection:"proposal",source:"generated_from_estimate",sourceEstimateId:estimate.id,generatedAt:generatedAt.toISOString(),templateVersion:PROPOSAL_TEMPLATE_VERSION,estimateSnapshot}},actorUserId);if(!result.created)await deleteCustomerObject(storageKey).catch(()=>{});return result.entry;
 }
 
 export async function generateCustomerAgreement({customerId,estimateId,proposalId,actorUserId}={}){
@@ -77,10 +78,10 @@ export async function generateCustomerAgreement({customerId,estimateId,proposalI
   const assets=await documentAssets(customer,estimate);
   const productDocuments=await resolveAgreementProductDocuments(estimate.agreementDocuments||[],assets.attachments);
   assets.attachments=[...assets.attachments.filter(attachment=>!productDocuments.some(document=>document.name===attachment.name)),...productDocuments];
-  const generatedAt=new Date(),{pdf,formFields}=await buildAgreementPdf({customer,estimate,beforePhotos:assets.beforePhotos,attachments:assets.attachments,productImages:assets.productImages,generatedAt,includeFormFields:true}),fileName=`${safeName(customer.jobName||customer.name)}-${safeName(estimate.title)}-agreement.pdf`,storageKey=customerObjectKey({customerId,fileName});
+  const generatedAt=new Date(),{pdf,formFields}=await buildAgreementPdf({customer,estimate,beforePhotos:assets.beforePhotos,attachments:assets.attachments,productImages:assets.productImages,generatedAt,includeFormFields:true}),fileName=`${safeName(customer.jobName||customer.name)}-${safeName(estimate.title)}-agreement.pdf`,storageKey=customerPdfKey({customerId,fileName});
   await writeCustomerObject(storageKey,pdf,{contentType:"application/pdf"});
   const versionId=crypto.randomUUID();
-  const metadata={...(existing?.metadata||{}),...(existing?{pdfVersions:[...(existing.metadata?.pdfVersions||[{id:"original",storageKey:existing.storageKey,sizeBytes:existing.sizeBytes,label:"Earlier unsigned Agreement"}]),{id:versionId,storageKey,sizeBytes:pdf.length,createdAt:generatedAt.toISOString(),label:"Prepared Agreement"}],pdfCurrentVersionId:versionId}:{}),storage:"cloudflare_r2",customerSection:"agreement",source:"generated_from_proposal",sourceProposalId:proposalId||existing?.metadata?.sourceProposalId||null,sourceEstimateId:estimate.id,estimateSnapshot,generatedAt:generatedAt.toISOString(),beforePhotoEntryIds:assets.photoEntries.map((photo)=>photo.id),exhibitEntryIds:assets.attachmentEntries.map((attachment)=>attachment.id),formFields,pdfDraft:null,templateVersion:AGREEMENT_TEMPLATE_VERSION};
+  const metadata={...(existing?.metadata||{}),...(existing?{pdfVersions:[...(existing.metadata?.pdfVersions||[{id:"original",storageKey:existing.storageKey,sizeBytes:existing.sizeBytes,label:"Earlier unsigned Agreement"}]),{id:versionId,storageKey,sizeBytes:pdf.length,createdAt:generatedAt.toISOString(),label:"Prepared Agreement"}],pdfCurrentVersionId:versionId}:{}),storage:pdfStorage(storageKey),customerSection:"agreement",source:"generated_from_proposal",sourceProposalId:proposalId||existing?.metadata?.sourceProposalId||null,sourceEstimateId:estimate.id,estimateSnapshot,generatedAt:generatedAt.toISOString(),beforePhotoEntryIds:assets.photoEntries.map((photo)=>photo.id),exhibitEntryIds:assets.attachmentEntries.map((attachment)=>attachment.id),formFields,pdfDraft:null,templateVersion:AGREEMENT_TEMPLATE_VERSION};
   {
     if(existing){
       const updated=await replaceCustomerFileVersion(customerId,existing.id,{expectedStorageKey:existing.storageKey,storageKey,sizeBytes:pdf.length,metadata},actorUserId);

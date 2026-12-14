@@ -48,6 +48,7 @@ function labels(v){return [...new Set((Array.isArray(v)?v:[]).map((item)=>text(i
 export async function assertGovernmentWriteAccess(customerId, actorUserId, { government = false } = {}) {
   const actorId = String(actorUserId || "").trim();
   if (!customerId || !/^\d+$/.test(actorId)) return;
+  await ensureCustomerLabelsSchema();
   const rows = await sql()`
     SELECT
       c.labels_json,

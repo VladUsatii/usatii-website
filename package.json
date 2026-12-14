@@ -79,6 +79,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@tailwindcss/postcss": "^4",
     "googleapis": "^153.0.0",
     "open": "^10.2.0",

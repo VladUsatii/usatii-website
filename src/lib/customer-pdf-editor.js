@@ -1,8 +1,9 @@
+import { pdfStorage } from "@/lib/customer-pdf-storage";
 import { fitLibraryPdfText, LIBRARY_TEXT_LINE_HEIGHT } from "@/lib/library-pdf-text";
 import "server-only";
 import { PDFDocument, PDFDict, PDFName, PDFNumber, PDFString, StandardFonts, degrees, rgb } from "pdf-lib";
 import {
-  customerObjectKey,
+  customerPdfKey,
   deleteCustomerObject,
   readCustomerObject,
   writeCustomerObject,
@@ -353,8 +354,8 @@ export async function saveCustomerAgreementDraft({ customer, entryId, annotation
   const source = await readCustomerObject(baseStorageKey);
   const bytes = normalized.length ? await applyPdfAnnotations(source, normalized) : source;
   const versionId = crypto.randomUUID(), now = new Date().toISOString();
-  const storageKey = customerObjectKey({ customerId: customer.id, fileId: `draft-${versionId}`, fileName: "agreement-draft.pdf" });
-  const metadata = { ...entry.metadata, pdfCurrentVersionId: versionId, pdfDraft: { baseStorageKey, annotations: normalized }, pdfVersions: [...versions(entry), { id: versionId, storageKey, sizeBytes: bytes.length, createdAt: now, label: "Saved Agreement draft", actorEmail: actor.email || "" }] };
+  const storageKey = customerPdfKey({ customerId: customer.id, fileId: `draft-${versionId}`, fileName: "agreement-draft.pdf" });
+  const metadata = { ...entry.metadata, storage:pdfStorage(storageKey), pdfCurrentVersionId: versionId, pdfDraft: { baseStorageKey, annotations: normalized }, pdfVersions: [...versions(entry), { id: versionId, storageKey, sizeBytes: bytes.length, createdAt: now, label: "Saved Agreement draft", actorEmail: actor.email || "" }] };
   await writeCustomerObject(storageKey, bytes, { contentType: "application/pdf" });
   try {
     const updated = await replaceCustomerFileVersion(customer.id, entry.id, { expectedStorageKey: entry.storageKey, storageKey, sizeBytes: bytes.length, metadata }, actor.id);
@@ -394,7 +395,7 @@ export async function saveCustomerPdfVersion({
     normalizedAnnotations,
     ),
     versionId = crypto.randomUUID(),
-    storageKey = customerObjectKey({
+    storageKey = customerPdfKey({
       customerId: customer.id,
       fileName: `${(entry.name || "document").replace(/\.pdf$/i, "")}-edited.pdf`,
       fileId: `pdf-${versionId}`,
@@ -414,6 +415,7 @@ export async function saveCustomerPdfVersion({
     signingAgreement = addedSignatureCount > 0 && (entry.kind === "agreement" || entry.metadata?.customerSection === "agreement"),
     metadata = {
       ...entry.metadata,
+      storage: pdfStorage(storageKey),
       pdfCurrentVersionId: versionId,
       pdfVersions: [...history, version],
       sourceDocumentEntryId: sourceEntryId,
@@ -510,7 +512,7 @@ export async function restoreCustomerPdfVersion({
     });
   const bytes = await readCustomerObject(source.storageKey),
     newId = crypto.randomUUID(),
-    storageKey = customerObjectKey({
+    storageKey = customerPdfKey({
       customerId: customer.id,
       fileName: `${(entry.name || "document").replace(/\.pdf$/i, "")}-restored.pdf`,
       fileId: `pdf-${newId}`,
@@ -526,6 +528,7 @@ export async function restoreCustomerPdfVersion({
     },
     metadata = {
       ...entry.metadata,
+      storage: pdfStorage(storageKey),
       pdfCurrentVersionId: newId,
       pdfVersions: [...history, restored],
     };

@@ -1,3 +1,4 @@
+import { isDatabasePdf } from "@/lib/customer-pdf-storage";
 import { withPageAcl } from "@/lib/dashboard-acl-guard";
 import { NextResponse } from "next/server";
 import { customerActor, customerError } from "@/lib/customers-route";
@@ -56,7 +57,7 @@ async function aclOriginalGET(request, { params }) {
     const draftBase = search.get("editor") === "1" && search.get("raw") === "1" && (!versionId || versionId === entry.metadata?.pdfCurrentVersionId) ? entry.metadata?.pdfDraft?.baseStorageKey : null;
     const storageKey =
       draftBase || version?.storageKey || originalFallback?.storageKey || entry.storageKey;
-    if (search.get("raw") === "1" || isLocalCustomerObject(storageKey)) {
+    if (search.get("raw") === "1" || isDatabasePdf(storageKey) || isLocalCustomerObject(storageKey)) {
       const inlineName = String(entry.name || "document.pdf")
         .replace(/[^\x20-\x7E]/g, "_")
         .replace(/["\\]/g, "_");
