@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import sharp from "sharp";
 
 const prefix = "data:image/webp;base64,";
@@ -9,7 +11,19 @@ export function catalogPicturePath(id) {
   return `/api/dashboard/catalog/${id}/image`;
 }
 
+function usesNfcArtwork(row) {
+  const label = [row.category, row.subcategory, row.name].join(" ").replace(/[^a-z0-9]+/gi, " ");
+  return /\bnfc tools programming software\b/i.test(label);
+}
+
+export async function catalogPictureSource(row) {
+  if (row.image_url || !usesNfcArtwork(row)) return row.image_url || "";
+  const bytes = await readFile(path.join(process.cwd(), "public", "nfc-tools.webp"));
+  return prefix + bytes.toString("base64");
+}
+
 export function catalogPictureUrl(row) {
+  if (!row.image_url && usesNfcArtwork(row)) return catalogPicturePath(row.id);
   return row.image_url?.startsWith(prefix) ? catalogPicturePath(row.id) : row.image_url || "";
 }
 

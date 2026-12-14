@@ -4,6 +4,18 @@ import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb } from "pdf-lib";
 import sharp from "sharp";
 
+const CONTACT_EMAIL = "vlad@usatii.com";
+
+export function proposalContact(customer, metadata = {}) {
+  const rep = String(metadata.salesRepName || customer.assignee || "").trim();
+  const email = String(metadata.salesRepEmail || (rep.includes("@") ? rep : "")).trim().toLowerCase();
+  const isVlad = email === CONTACT_EMAIL || (!email && /^vlad(?:imir)? usatii$/i.test(rep));
+  return {
+    name: isVlad ? "Vlad Usatii" : rep || email || "USATII Team",
+    contact: isVlad ? CONTACT_EMAIL + " (CEO)" : CONTACT_EMAIL,
+  };
+}
+
 const STREET = "144 Crittenden Way Apt 5";
 const CITY = "Rochester, NY 14623";
 const ADDRESS = `${STREET}, ${CITY}`;
@@ -116,7 +128,7 @@ export async function buildAgreementPdf({ customer, estimate, beforePhotos = [],
     }
     logo(page, 61, 24, 332);
     text(ADDRESS, 63, 149, 19, bold);
-    text("usatii.com", 63, 172, 19, bold);
+    text(CONTACT_EMAIL, 63, 172, 19, bold);
     text(titles[n-6], 448, 79, 29, bold);
     linePx(page, 60, 1534, 1215, RULE, 2);
     text("USATII", 61, 1570, 18, bold);
@@ -310,9 +322,8 @@ export async function buildAgreementPdf({ customer, estimate, beforePhotos = [],
   coverCustomer.forEach((value, index) => centeredPx(cover, value, 637.5, 864 + index * 24, 22));
   centeredPx(cover, "Prepared by:", 637.5, 1037, 34, bold);
   logo(cover, 494, 1051, 287);
-  const salesName = estimate.metadata?.salesRepName || customer.assignee || "USATII Team";
+  const { name: salesName, contact: salesEmail } = proposalContact(customer, estimate.metadata);
   const salesPhone = estimate.metadata?.salesRepPhone || "";
-  const salesEmail = estimate.metadata?.salesRepEmail || "";
   [salesName, salesPhone, salesEmail, ADDRESS, "https://usatii.com"].filter(Boolean).forEach((value, index) => centeredPx(cover, value, 637.5, 1160 + index * 25, 21));
 
   const metadata = estimate.metadata || {};
@@ -325,11 +336,10 @@ export async function buildAgreementPdf({ customer, estimate, beforePhotos = [],
     itemPage = await addMaster(itemTemplate === 2 ? 2 : 3);
     if (itemTemplate === 2) {
       if (isProposal) {
-        itemPage.drawRectangle({ x: x(75), y: y(247), width: x(1125), height: x(82), color: rgb(0.035, 0.49, 0.96) });
-        drawPx(itemPage, "Operator Proposal", 82, 220, 29, bold, { color: rgb(1, 1, 1) });
+        itemPage.drawRectangle({ x: x(75), y: y(204), width: x(1125), height: x(59), color: rgb(0.035, 0.49, 0.96) });
+        drawPx(itemPage, "Operator Proposal", 82, 185, 29, bold, { color: rgb(1, 1, 1) });
       }
       drawPx(itemPage, preparedDate, 415, 106, 19);
-      if (isProposal) drawPx(itemPage, "Proposal", 570, 70, 18, bold);
       drawPx(itemPage, isProposal ? estimate.title || "Operator Proposal" : "COPY OF CONTRACT", 570, 106, 19);
       drawPx(itemPage, salesName, 849, 106, 19);
       drawPx(itemPage, customer.name || "Operator", 137, 294, 20);
@@ -352,7 +362,7 @@ export async function buildAgreementPdf({ customer, estimate, beforePhotos = [],
     const height = Math.max(x(72), nameLines.length * 11.5 + detailLines.length * 12.2 + 15);
     if (cursorY - height < x(105)) { await startItemPage(); }
     const top = cursorY;
-    const imageData = productImages.find((image) => String(image.lineId || "") === String(item.id || "") || Number(image.index) === index);
+    const imageData = productImages.find((image) => (image.lineId && String(image.lineId) === String(item.id)) || Number(image.index) === index);
     if (imageData?.bytes) {
       try { await drawContainedImage(itemPage, imageData.bytes, { left: x(99), bottom: top - x(49), width: x(100), height: x(49) }); }
       catch { /* The scope remains complete even if an optional catalog thumbnail is unavailable. */ }
@@ -370,7 +380,6 @@ export async function buildAgreementPdf({ customer, estimate, beforePhotos = [],
   // Total order and payment schedule preserve the exact source page.
   const totals = await addMaster(5);
   drawPx(totals, preparedDate, 415, 106, 19);
-  if (isProposal) drawPx(totals, "Proposal", 570, 70, 18, bold);
   drawPx(totals, isProposal ? estimate.title || "Operator Proposal" : "COPY OF CONTRACT", 570, 106, 19);
   drawPx(totals, salesName, 849, 106, 19);
   const total = Number(metadata.total || 0);
@@ -390,7 +399,7 @@ export async function buildAgreementPdf({ customer, estimate, beforePhotos = [],
     totals.drawRectangle({x:0,y:0,width:WIDTH,height:y(370),color:rgb(1,1,1)});
     for (const page of pdf.getPages()) {
       // Remove the Agreement heading and contractual initials/footer only in proposals.
-      if (page !== cover) { page.drawRectangle({x:x(558),y:y(82),width:x(263),height:x(36),color:rgb(1,1,1)}); drawPx(page, "Proposal", 570, 70, 18, bold); }
+      if (page === pdf.getPage(1) || page === totals) { page.drawRectangle({x:x(558),y:y(89),width:x(263),height:x(43),color:rgb(1,1,1)}); drawPx(page, "Proposal", 570, 70, 18, bold); }
       page.drawRectangle({x:0,y:0,width:WIDTH,height:35,color:rgb(1,1,1)});
     }
     if (items.length) {
@@ -404,7 +413,7 @@ export async function buildAgreementPdf({ customer, estimate, beforePhotos = [],
           const titleLines = wrap(name, bold, 7.9, x(340)).slice(0, 3);
           let titleY = y(topPx);
           titleLines.forEach((line) => { productPage.drawText(line, { x: x(leftPx), y: titleY, size: 7.9, font: bold, color: BLACK }); titleY -= 8.4; });
-          const imageData = productImages.find((image) => String(image.lineId || "") === String(item.id || "") || Number(image.index) === start + slot);
+          const imageData = productImages.find((image) => (image.lineId && String(image.lineId) === String(item.id)) || Number(image.index) === start + slot);
           if (imageData?.bytes) try { await drawContainedImage(productPage, imageData.bytes, { left: x(leftPx + 25), bottom: HEIGHT - x(topPx + 300), width: x(300), height: x(230) }); } catch { /* Optional product image. */ }
           linePx(productPage, leftPx, topPx + 330, leftPx + 365, BLACK, 1);
         }
@@ -599,7 +608,7 @@ export async function buildAgreementPdf({ customer, estimate, beforePhotos = [],
         const titleLines = wrap(name, bold, 7.9, x(340)).slice(0, 3);
         let titleY = y(topPx);
         titleLines.forEach((line) => { productPage.drawText(line, { x: x(leftPx), y: titleY, size: 7.9, font: bold, color: BLACK }); titleY -= 8.4; });
-        const imageData = productImages.find((image) => String(image.lineId || "") === String(item.id || "") || Number(image.index) === start + slot);
+        const imageData = productImages.find((image) => (image.lineId && String(image.lineId) === String(item.id)) || Number(image.index) === start + slot);
         if (imageData?.bytes) {
           try { await drawContainedImage(productPage, imageData.bytes, { left: x(leftPx + 25), bottom: HEIGHT - x(topPx + 300), width: x(300), height: x(230) }); }
           catch { /* Optional product image. */ }

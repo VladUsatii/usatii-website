@@ -40,13 +40,13 @@ async function documentAssets(customer,estimate,{includeAttachments=true}={}){
   return {photoEntries,beforePhotos,attachmentEntries,attachments,productImages};
 }
 
-export async function generateCustomerProposal({customerId,estimateId,actorUserId,refresh=false}={}){
+export async function generateCustomerProposal({customerId,estimateId,actorUserId,actorEmail,refresh=false}={}){
   const customer=await getCustomer(customerId);if(!customer)throw Object.assign(new Error("Customer not found."),{code:"NOT_FOUND"});
   const estimate=(customer.entries||[]).find((entry)=>String(entry.id)===String(estimateId)&&entry.metadata?.estimate);if(!estimate)throw Object.assign(new Error("Estimate not found."),{code:"NOT_FOUND"});
   const existing=(customer.entries||[]).find((entry)=>entry.type==="file"&&entry.kind==="proposal"&&String(entry.metadata?.sourceEstimateId||"")===String(estimate.id)&&entry.metadata?.archived!==true&&entry.status!=="Archived");if (existing && !refresh && (existing.metadata?.templateVersion === PROPOSAL_TEMPLATE_VERSION ||
     Number(existing.metadata?.signatureCount) > 0 || customer.entries.some(entry =>
       entry.kind === "agreement" && String(entry.metadata?.sourceProposalId) === String(existing.id) &&
-      (entry.metadata?.agreementSubmission?.status === "submitted" || Number(entry.metadata?.signatureCount) > 0)))) return existing;
+      (entry.metadata?.templateVersion === AGREEMENT_TEMPLATE_VERSION || entry.metadata?.agreementSubmission?.status === "submitted" || Number(entry.metadata?.signatureCount) > 0)))) return existing;
   if(existing&&(Number(existing.metadata?.signatureCount)>0||(customer.entries||[]).some(entry=>entry.kind==='agreement'&&String(entry.metadata?.sourceProposalId)===String(existing.id)&&(Number(entry.metadata?.signatureCount)>0||entry.metadata?.templateVersion===AGREEMENT_TEMPLATE_VERSION))))throw Object.assign(new Error("This Proposal is already in use. Create a new estimate version for a new Proposal."),{code:"CONFLICT"});
   const assets=await documentAssets(customer,estimate,{includeAttachments:false}),generatedAt=new Date();
   const attachmentIds=new Set([...(estimate.metadata?.files||[]),...(estimate.metadata?.lineItems||[]).flatMap(line=>line.files||[])].map(file=>String(file?.id||"")));
@@ -56,7 +56,10 @@ export async function generateCustomerProposal({customerId,estimateId,actorUserI
     return structuredClone(attachment);
   }).filter(entry=>entry.mimeType==='application/pdf'||/\.pdf$/i.test(entry.name||''));
   const estimateSnapshot={...structuredClone(estimate),agreementAttachmentSnapshots,agreementDocuments:await snapshotAgreementDocuments(estimate)};
-  const pdf=await buildAgreementPdf({customer,estimate,beforePhotos:assets.beforePhotos,productImages:assets.productImages,generatedAt,documentKind:"proposal"});
+  if (!estimateSnapshot.metadata.salesRepEmail && !estimateSnapshot.metadata.salesRepName && !customer.assignee && actorEmail) {
+    estimateSnapshot.metadata.salesRepEmail = actorEmail;
+  }
+  const pdf=await buildAgreementPdf({customer,estimate:estimateSnapshot,beforePhotos:assets.beforePhotos,productImages:assets.productImages,generatedAt,documentKind:"proposal"});
   const fileName=`${safeName(customer.jobName||customer.name)}-${safeName(estimate.title)}-proposal.pdf`,storageKey=customerPdfKey({customerId,fileName});
   await writeCustomerObject(storageKey,pdf,{contentType:"application/pdf"});
   if(existing){

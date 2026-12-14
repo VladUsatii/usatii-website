@@ -16,3 +16,12 @@ test("catalog pictures fit the product row and stay out of estimate JSON", async
   assert.equal(await catalogPictureForWrite({imageUrl:"https://example.com/product.jpg"}),"https://example.com/product.jpg");
   await assert.rejects(catalogPictureForWrite({picture:"invalid"}),{code:"VALIDATION"});
 });
+
+test("NFC Tools artwork fills only the missing software image", async () => {
+  const { catalogPictureSource } = await import("../../src/lib/catalog-picture.js");
+  const row = {id:2,category:"Software",subcategory:"NFC Tools",name:"Programming Software"};
+  assert.equal(catalogPictureUrl(row), "/api/dashboard/catalog/2/image");
+  assert.equal((await sharp(catalogPictureBytes(await catalogPictureSource(row))).metadata()).format,"webp");
+  assert.equal(await catalogPictureSource({...row,image_url:"https://example.com/custom.jpg"}),"https://example.com/custom.jpg");
+  assert.equal(catalogPictureUrl({...row,name:"NFC Puck"}),"");
+});

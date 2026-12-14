@@ -1,6 +1,6 @@
 // Shared by the guided signer and server validation. Document content is never authority.
 export const AGREEMENT_TEMPLATE_VERSION = 'usatii-ny-services-v2';
-export const PROPOSAL_TEMPLATE_VERSION = 'usatii-ny-proposal-v2';
+export const PROPOSAL_TEMPLATE_VERSION = 'usatii-ny-proposal-v3';
 export const isAgreement = entry => entry?.kind === 'agreement' || entry?.metadata?.sourceDocumentKind === 'agreement';
 export const isRepresentativeField = field => field?.role === 'representative' || /representative|sales[_\s]*rep/i.test(`${field?.id || ''} ${field?.label || ''}`);
 export function operatorFields(fields = []) { return fields.filter(field => !isRepresentativeField(field)); }

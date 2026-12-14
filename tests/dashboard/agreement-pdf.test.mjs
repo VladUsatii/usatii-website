@@ -36,3 +36,10 @@ test("USATII proposal and guided agreement retain the original sheet geometry", 
     assert.ok(field.x >= 0 && field.y >= 0 && field.x + field.width <= 1 && field.y + field.height <= 1, field.id);
   }
 });
+
+test("CEO designation follows the representative, not the operator", async () => {
+  const { proposalContact } = await import("../../src/lib/agreement-pdf.js");
+  assert.equal(proposalContact({}, {salesRepEmail:"VLAD@usatii.com"}).contact, "vlad@usatii.com (CEO)");
+  assert.equal(proposalContact({assignee:"vlad@usatii.com"}).contact, "vlad@usatii.com (CEO)");
+  assert.equal(proposalContact({email:"vlad@usatii.com"}, {salesRepEmail:"other@example.com"}).contact, "vlad@usatii.com");
+});
