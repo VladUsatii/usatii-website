@@ -73,10 +73,9 @@ async function aclOriginalPOST(request, { params }) {
       description: "Created from Communications caller profile.",
       jobName: `${state.contact.name || "New customer"} project`,
       status: "Lead",
-      organization: state.contact.company || state.contact.callerIdentityJson?.company || "Rebuildit",
+      organization: state.contact.company || state.contact.callerIdentityJson?.company || "USATII",
       assignee: state.contact.relationshipOwnerName || "",
       source: "Communications",
-      jobType: "Other",
       address1: state.contact.address || "",
       country: "United States",
       customerSameAddress: true,
@@ -89,7 +88,7 @@ async function aclOriginalPOST(request, { params }) {
       name: customer.name || state.contact.name,
       email: customer.email || state.contact.email || state.contact.callerIdentityJson?.email || "",
       phone: customer.phone || state.contact.phoneE164 || state.contact.phone || "",
-      organization: customer.organization || state.contact.company || state.contact.callerIdentityJson?.company || "Rebuildit",
+      organization: customer.organization || state.contact.company || state.contact.callerIdentityJson?.company || "USATII",
       address1: customer.address1 || state.contact.address || "",
     }, state.session.user.id);
   }

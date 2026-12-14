@@ -195,7 +195,7 @@ function MondaySourceCard({ source, title = "Monday Source", compact = false }) 
 
   const highlightedFields = [
     ["Monday Table", source.data?.group?.title],
-    ["Job Status", getSourceFieldValue(source, ["jobstatus"])],
+    ["Project status", getSourceFieldValue(source, ["jobstatus"])],
     ["Description", getSourceFieldValue(source, ["description"])],
     ["Location", getSourceFieldValue(source, ["location"])],
     ["Qty", getSourceFieldValue(source, ["qty", "quantity"])],
@@ -1447,7 +1447,7 @@ export function InventoryTab() {
     { label: "Active Projects", value: summary.activeProjects, note: "tracked" },
     { label: "Total Items", value: summary.totalItems, note: "scannable" },
     { label: "Checked In", value: summary.checkedInCount, note: "warehouse-ready" },
-    { label: "Checked Out", value: summary.checkedOutCount, note: "out on jobs" },
+    { label: "Checked Out", value: summary.checkedOutCount, note: "assigned to projects" },
     { label: "Not Received", value: summary.pendingCount, note: "awaiting arrival" },
   ];
   const overviewSecondaryMetrics = [
@@ -1462,7 +1462,7 @@ export function InventoryTab() {
     ? [
         { label: "Total Items", value: selectedProject.counts.totalItems, note: "tracked" },
         { label: "Checked In", value: selectedProject.counts.checkedInCount, note: "warehouse-ready" },
-        { label: "Checked Out", value: selectedProject.counts.checkedOutCount, note: "out on jobs" },
+        { label: "Checked Out", value: selectedProject.counts.checkedOutCount, note: "assigned to projects" },
         { label: "Pending", value: selectedProject.counts.pendingCount, note: "not landed" },
         { label: "Ready", value: selectedProject.counts.readyCount, note: "clear for install" },
       ]
@@ -1538,7 +1538,7 @@ export function InventoryTab() {
           icon={PackagePlus}
           label="All Items"
           title="All Inventory Items"
-          description="View inventory by status across every job, or narrow it to one project."
+          description="View inventory by status across every project, or narrow it to one project."
           onClick={openAllItems}
           showLabel
           wrapperClassName="w-20"
@@ -1892,7 +1892,7 @@ export function InventoryTab() {
                       rows={4}
                       value={activityDraft.notes}
                       onChange={(event) => setActivityDraft((current) => ({ ...current, notes: event.target.value }))}
-                      placeholder="Example: checked into warehouse, damaged corner, wrong color, left at job site..."
+                      placeholder="Example: checked into warehouse, damaged corner, wrong color, delivered to client..."
                       className="w-full border-2 border-slate-300 bg-white px-3 py-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
                     />
                   </label>
@@ -2319,7 +2319,7 @@ export function InventoryTab() {
                     type="search"
                     value={projectSearch}
                     onChange={(event) => setProjectSearch(event.target.value)}
-                    placeholder="Search project, PO, homeowner, or code"
+                    placeholder="Search project, PO, operator or code"
                     aria-label="Search tracked projects"
                     className="h-9 w-full border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#D1B064]"
                   />

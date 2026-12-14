@@ -23,7 +23,7 @@ function dedupe(values) {
 function extractMentions(text) {
   const source = String(text || "");
   const dateMatches = source.match(/\b(?:\d{1,2}[:.]\d{2}\s?(?:AM|PM|am|pm)|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)|(?:January|February|March|April|May|June|July|August|September|October|November|December))\b/g) || [];
-  const locationMatches = source.match(/\b(?:Home Depot|Lowe'?s|warehouse|office|job site|pickup location|store)\b/gi) || [];
+  const locationMatches = source.match(/\b(?:data center|server room|warehouse|office|client site|pickup location|store)\b/gi) || [];
   const invoiceMatches = source.match(/\b(?:invoice\s*(?:#|number)?\s*[:\-]?\s*[A-Za-z0-9-]+)\b/gi) || [];
 
   return {

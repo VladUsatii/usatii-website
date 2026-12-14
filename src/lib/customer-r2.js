@@ -12,13 +12,11 @@ const LOCAL_OBJECT_ROOT = path.join("/tmp", "usatii-customer-objects");
 const localObjects = new Set();
 const CUSTOMER_FILE_EXTENSIONS = {
   photo: new Set(["jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "tif", "tiff", "bmp", "avif"]),
-  job_document: new Set(["pdf", "doc", "docx", "xls", "xlsx", "csv", "txt", "rtf", "odt", "ods", "xml", "json", "zip", "dxf", "dwg", "skp", "ifc"]),
-  resource: new Set(["pdf", "doc", "docx", "xls", "xlsx", "csv", "txt", "rtf", "odt", "ods", "xml", "json", "zip", "dxf", "dwg", "skp", "ifc"]),
+  job_document: new Set(["pdf", "doc", "docx", "xls", "xlsx", "csv", "txt", "rtf", "odt", "ods", "xml", "json", "zip", "md", "yaml", "yml", "log", "dxf", "dwg", "skp", "ifc"]),
+  resource: new Set(["pdf", "doc", "docx", "xls", "xlsx", "csv", "txt", "rtf", "odt", "ods", "xml", "json", "zip", "md", "yaml", "yml", "log", "dxf", "dwg", "skp", "ifc"]),
   presentation: new Set(["ppt", "pptx", "pps", "ppsx", "odp", "pdf", "key"]),
   proposal: new Set(["pdf", "doc", "docx", "xls", "xlsx"]),
   agreement: new Set(["pdf", "doc", "docx"]),
-  inspection: new Set(["pdf", "doc", "docx", "xls", "xlsx", "csv", "jpg", "jpeg", "png"]),
-  coc: new Set(["pdf"]),
   signatures: new Set(["pdf", "doc", "docx", "jpg", "jpeg", "png"]),
 };
 function safe(value,fallback="file"){return String(value||"").trim().toLowerCase().replace(/[^a-z0-9._-]+/g,"-").replace(/-+/g,"-").replace(/^-+|-+$/g,"")||fallback;}

@@ -170,7 +170,7 @@ export function appLeadToCustomerPayload(lead) {
   return {
     name: lead.name, email: lead.email, phone: lead.phone, phoneType: lead.phoneType,
     description: lead.description || lead.details, jobName: lead.jobName, status: "Lead",
-    organization: lead.organization, assignee: lead.assignee, source: lead.source, jobType: leadTrades(lead).join(", "),
+    organization: lead.organization, assignee: lead.assignee, source: lead.source,
     labels: lead.labels, address1: lead.address1, address2: lead.address2, city: lead.city,
     state: lead.state, postalCode: lead.postalCode, country: lead.country,
     customerSameAddress: lead.customerSameAddress, customerAddress: lead.customerAddress,

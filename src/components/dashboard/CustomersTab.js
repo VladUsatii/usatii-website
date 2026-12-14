@@ -5,7 +5,6 @@ import {pulse,ripplePress,WorkCount} from './WorkFlowMotion';
 import CustomerHandoffEditor from './CustomerHandoffEditor';
 import { calculateEstimateCommission } from "@/lib/estimate-commission";
 import { estimateFinanceOffers } from "@/lib/estimate-financing";
-import { classifyEstimateMeasurement, estimateMeasurementQuantity, measurementQuantityForLine } from "@/lib/estimate-measurements";
 import { catalogEstimatePrice, priceEstimateLineWithMarkup } from "@/lib/estimate-markup";
 import { matchingEstimateDocuments } from "@/lib/estimate-document-rules";
 import { estimateSalesTaxRates } from "@/lib/estimate-sales-tax";
@@ -13,13 +12,11 @@ import { showsEstimateField } from "@/lib/estimate-visibility";
 import FilePicker, { filesRequest } from "@/components/files/FilePicker";
 import SharedFile from "@/components/files/SharedFile";
 import { CustomerDocumentEmail, customerEmailDocuments } from "@/components/dashboard/CustomerDocumentEmail";
-import JobDocuments from "@/components/installers/JobDocuments";
 import { OrganizationConnections } from "@/components/dashboard/relationships/OrganizationConnections";
 import { RelationshipPopover } from "@/components/dashboard/relationships/RelationshipPopover";
 import WorkWindow from "./WorkWindow";
 import EstimatePricePresentation from "./EstimatePricePresentation";
 import InvoiceWorkspace, { InvoiceLauncher } from "./InvoiceWorkspace";
-import CocWorkspace from "./CocWorkspace";
 import SuggestedInput from "@/components/ui/SuggestedInput";
 import MenuDisclosure from "@/components/ui/MenuDisclosure";
 
@@ -30,7 +27,6 @@ import DateInput from "@/components/ui/DateTimeSelector";
 
 import SiteSelect from "@/components/ui/Selector";
 
-import { TradeSelect } from "./TradeSelect";
 /* Blob-hosted customer thumbnails are already transformed and cached by the storage CDN. */
 /* eslint-disable @next/next/no-img-element */
 
@@ -44,7 +40,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
-  Clock3,
   Copy,
   Download,
   ExternalLink,
@@ -56,21 +51,17 @@ import {
   History,
   Image,
   LayoutList,
-  Library,
   Loader2,
-  MapPin,
   MoreHorizontal,
   NotebookPen,
   Phone,
   Plus,
   Presentation,
-  Ruler,
   Search,
   Settings2,
   Trash2,
   Upload,
   Users,
-  Wrench,
   X,
 } from "lucide-react";
 import { customerR2Upload } from "@/lib/customer-r2-upload";
@@ -84,21 +75,13 @@ import { calculateConfiguredCatalogPricing,calculateEstimateTotals,calculateMont
 import { businessHoursForDate, closedCalendarBlocks, isWithinBusinessHours } from "@/lib/business-hours";
 import { buildEstimateFinancialCsv } from "@/lib/estimate-exports";
 
-const JOB_TYPES = [
-  "Roofing",
-  "Siding",
-  "Windows",
-  "Doors",
-  "Gutters",
-  "Bathroom Remodel",
-  "Kitchen Remodel",
-  "Home Addition",
-  "Flooring",
-  "Sliding Glass Doors",
-  "Inspection",
-  "Repair",
-  "Other",
-];
+// Keep the stored stage keys compatible with existing records and filters.
+const projectStage = value => ({
+  "Drawing Board": "Discovery",
+  "Ready to Buy": "Proposal review",
+  Sold: "Won",
+  Production: "Implementation",
+})[value] || value;
 const STATUSES = [
   "Lead",
   "Appointment Set",
@@ -111,23 +94,21 @@ const STATUSES = [
   "Archived",
 ];
 const GOVERNMENT_PROJECT_LABEL = "Government project";
-function CatalogClickJourney({categories,category,subcategories,onCategory,onSubcategory,onCustom,onClose}){const [path,setPath]=useState([]),[query,setQuery]=useState(""),normalized=subcategories.map(item=>({...item,segments:String(item.subcategory||"Other").split(/\s*(?:>|\/|→)\s*/).filter(Boolean)})),candidates=normalized.filter(item=>path.every((part,index)=>item.segments[index]===part)),direct=path.length?candidates.find(item=>item.segments.length===path.length):null,next=[...new Set(candidates.map(item=>item.segments[path.length]).filter(Boolean))],needle=query.trim().toLowerCase(),visibleCategories=categories.filter(item=>!needle||item.category.toLowerCase().includes(needle)),visibleNext=next.filter(part=>!needle||part.toLowerCase().includes(needle));function choose(part){const selected=[...path,part],matches=normalized.filter(item=>selected.every((value,index)=>item.segments[index]===value)),exact=matches.find(item=>item.segments.length===selected.length);setQuery("");if(exact&&matches.every(item=>item.segments.length===selected.length))onSubcategory(exact.filterValue||exact.subcategory);else setPath(selected)}return <WorkWindow title={category||"Choose a product category"} wide maxWidth={860} onClose={onClose}><div className="min-h-0 overflow-y-auto p-5"><p className="text-sm text-slate-500">Choose a category, then a subcategory, then one concrete product.</p><label className="relative mt-4 block"><Search className="absolute left-3 top-3 h-4 w-4 text-slate-400"/><input autoFocus value={query} onChange={event=>setQuery(event.target.value)} placeholder={category?"Search this category…":"Search categories…"} className="h-10 w-full rounded-lg border border-slate-200 pl-9 pr-3 text-sm"/></label><div className="mt-4 flex items-center justify-between gap-3"><div>{category?<div className="flex flex-wrap items-center gap-2 text-xs"><button type="button" onClick={()=>{setPath([]);setQuery("");onCategory("")}} className="font-bold text-[#765513] underline">All categories</button>{path.map((part,index)=><button key={`${part}-${index}`} type="button" onClick={()=>{setPath(path.slice(0,index+1));setQuery("")}} className="rounded-full bg-slate-100 px-2 py-1 font-semibold">{part}</button>)}</div>:null}</div><button type="button" onClick={onCustom} className="shrink-0 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold">Write a custom item</button></div><div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{!category?visibleCategories.map(item=><button key={item.category} type="button" onClick={()=>{setPath([]);setQuery("");onCategory(item.category)}} className="rounded-lg border border-slate-200 bg-white p-4 text-left hover:border-[#D1B064] hover:bg-[#FFF8E5]"><b>{item.category}</b><span className="mt-1 block text-xs text-slate-500">{item.count} items</span></button>):visibleNext.length?<>{direct&&!needle?<button type="button" onClick={()=>onSubcategory(direct.filterValue||direct.subcategory)} className="rounded-xl border border-[#D1B064] bg-[#FFF8E5] p-4 text-left"><b>View items in this section</b><span className="mt-1 block text-xs text-slate-500">{direct.count} items</span></button>:null}{visibleNext.map(part=>{const count=candidates.filter(item=>item.segments[path.length]===part).reduce((sum,item)=>sum+Number(item.count||0),0);return <button key={part} type="button" onClick={()=>choose(part)} className="rounded-lg border border-slate-200 bg-white p-4 text-left hover:border-[#D1B064] hover:bg-[#FFF8E5]"><b>{part}</b><span className="mt-1 block text-xs text-slate-500">{count} items</span></button>})}</>:needle?<p className="col-span-full p-8 text-center text-sm text-slate-500">No matching section. Clear the search to see every option.</p>:<button type="button" onClick={()=>onSubcategory("")} className="rounded-xl border border-[#D1B064] bg-[#FFF8E5] p-4 text-left font-bold">View {category} items</button>}</div></div></WorkWindow>}
+function CatalogClickJourney({categories,category,subcategories,onCategory,onSubcategory,onCustom,onClose}){const [path,setPath]=useState([]),[query,setQuery]=useState(""),normalized=subcategories.map(item=>({...item,segments:String(item.subcategory||"Other").split(/\s*(?:>|\/|→)\s*/).filter(Boolean)})),candidates=normalized.filter(item=>path.every((part,index)=>item.segments[index]===part)),direct=path.length?candidates.find(item=>item.segments.length===path.length):null,next=[...new Set(candidates.map(item=>item.segments[path.length]).filter(Boolean))],needle=query.trim().toLowerCase(),visibleCategories=categories.filter(item=>!needle||item.category.toLowerCase().includes(needle)),visibleNext=next.filter(part=>!needle||part.toLowerCase().includes(needle));function choose(part){const selected=[...path,part],matches=normalized.filter(item=>selected.every((value,index)=>item.segments[index]===value)),exact=matches.find(item=>item.segments.length===selected.length);setQuery("");if(exact&&matches.every(item=>item.segments.length===selected.length))onSubcategory(exact.filterValue||exact.subcategory);else setPath(selected)}return <WorkWindow title={category||"Choose a product category"} wide maxWidth={860} onClose={onClose}><div className="min-h-0 overflow-y-auto p-5"><p className="text-sm text-slate-500">Choose a category, then a subcategory, then an item.</p><label className="relative mt-4 block"><Search className="absolute left-3 top-3 h-4 w-4 text-slate-400"/><input autoFocus value={query} onChange={event=>setQuery(event.target.value)} placeholder={category?"Search this category…":"Search categories…"} className="h-10 w-full rounded-lg border border-slate-200 pl-9 pr-3 text-sm"/></label><div className="mt-4 flex items-center justify-between gap-3"><div>{category?<div className="flex flex-wrap items-center gap-2 text-xs"><button type="button" onClick={()=>{setPath([]);setQuery("");onCategory("")}} className="font-bold text-[#765513] underline">All categories</button>{path.map((part,index)=><button key={`${part}-${index}`} type="button" onClick={()=>{setPath(path.slice(0,index+1));setQuery("")}} className="rounded-full bg-slate-100 px-2 py-1 font-semibold">{part}</button>)}</div>:null}</div><button type="button" onClick={onCustom} className="shrink-0 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold">Write a custom item</button></div><div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{!category?visibleCategories.map(item=><button key={item.category} type="button" onClick={()=>{setPath([]);setQuery("");onCategory(item.category)}} className="rounded-lg border border-slate-200 bg-white p-4 text-left hover:border-[#D1B064] hover:bg-[#FFF8E5]"><b>{item.category}</b><span className="mt-1 block text-xs text-slate-500">{item.count} items</span></button>):visibleNext.length?<>{direct&&!needle?<button type="button" onClick={()=>onSubcategory(direct.filterValue||direct.subcategory)} className="rounded-xl border border-[#D1B064] bg-[#FFF8E5] p-4 text-left"><b>View items in this section</b><span className="mt-1 block text-xs text-slate-500">{direct.count} items</span></button>:null}{visibleNext.map(part=>{const count=candidates.filter(item=>item.segments[path.length]===part).reduce((sum,item)=>sum+Number(item.count||0),0);return <button key={part} type="button" onClick={()=>choose(part)} className="rounded-lg border border-slate-200 bg-white p-4 text-left hover:border-[#D1B064] hover:bg-[#FFF8E5]"><b>{part}</b><span className="mt-1 block text-xs text-slate-500">{count} items</span></button>})}</>:needle?<p className="col-span-full p-8 text-center text-sm text-slate-500">No matching section. Clear the search to see every option.</p>:<button type="button" onClick={()=>onSubcategory("")} className="rounded-xl border border-[#D1B064] bg-[#FFF8E5] p-4 text-left font-bold">View {category} items</button>}</div></div></WorkWindow>}
 const CUSTOMER_NAVIGATION = [
   {
     items: [
       ["Information", Users],
       ["Appointments", CalendarDays],
       ["Installers", Users],
-      ["Tools", Wrench],
       ["Photos", Image],
       ["Documents", FileText],
-      ["Measurements", Ruler],
       ["Notes", NotebookPen],
       ["History", History],
     ],
   },
   {
-    label: "Company information",
+    label: "Project files and billing",
     items: [
       ["Presentations", Presentation],
       ["Estimates", ClipboardCheck],
@@ -139,12 +120,15 @@ const CUSTOMER_NAVIGATION = [
     items: [
       ["Proposal", FileText],
       ["Agreement", FileSignature],
-      ["Inspection", ClipboardCheck],
       ["Signatures", FileSignature],
-      ["COC", FileSignature],
     ],
   },
 ];
+const customerSections = new Set(CUSTOMER_NAVIGATION.flatMap(group => group.items.map(([name]) => name)));
+function resolveCustomerSection(section, fallback = "Information") {
+  if (section === "COC" || section === "Inspection") return "Documents";
+  return customerSections.has(section) ? section : fallback;
+}
 const input =
   "h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-[#D1B064] focus:ring-2 focus:ring-[#D1B064]/20";
 const button =
@@ -165,11 +149,9 @@ function emptyCustomer() {
     jobName: "",
     status: "Lead",
     organization: "USATII",
-    assignee: "Installs",
+    assignee: "",
     assignedUserIds: [],
     source: "Manual",
-    jobType: "",
-    requiredWorkers: 1,
     labels: [],
     address1: "",
     address2: "",
@@ -247,7 +229,6 @@ export function CustomersTab({ canViewGovernmentProjects = false, canManageGover
     [query, setQuery] = useState(""),
     [filterOpen, setFilterOpen] = useState(false),
     [status, setStatus] = useState(""),
-    [jobType, setJobType] = useState(""),
     [draft, setDraft] = useState(() => ({
       ...emptyCustomer(),
       ...(prefill?.get("newCustomer") === "1"
@@ -295,7 +276,6 @@ export function CustomersTab({ canViewGovernmentProjects = false, canManageGover
         const params = new URLSearchParams({ limit: "12", offset: String(offset) });
         if (query.trim()) params.set("q", query.trim());
         if (status) params.set("status", status);
-        if (jobType) params.set("jobType", jobType);
         const response = await fetch(`/api/dashboard/customers?${params}`, { cache: "no-store", signal: controller.signal });
         const data = await response.json();
         if (controller.signal.aborted) return;
@@ -330,7 +310,7 @@ export function CustomersTab({ canViewGovernmentProjects = false, canManageGover
       controller.abort();
       clearTimeout(timer);
     };
-  }, [query, status, jobType]);
+  }, [query, status]);
   useEffect(() => {
     if (loading || pageFailed || !hasMore || !sentinel.current || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(([entry]) => {
@@ -365,7 +345,7 @@ export function CustomersTab({ canViewGovernmentProjects = false, canManageGover
         }
         if (!cancelled) {
           setSelected(normalizeDetail(data.customer));
-          setTab(params.get("customerSection") || "Appointments");
+          setTab(resolveCustomerSection(params.get("customerSection"), "Appointments"));
         }
       })
       .catch((openError) => { if (!cancelled) setError(openError.message); });
@@ -378,11 +358,10 @@ export function CustomersTab({ canViewGovernmentProjects = false, canManageGover
           `${c.name} ${c.email} ${c.phone} ${c.jobName} ${address(c)}`.toLowerCase();
         return (
           (!query || hay.includes(query.toLowerCase())) &&
-          (!status || c.status === status) &&
-          (!jobType || String(c.jobType || "").split(",").map(item => item.trim()).includes(jobType))
+          (!status || c.status === status)
         );
       }),
-    [customers, query, status, jobType],
+    [customers, query, status],
   );
   async function openCustomer(id) {
     setError("");
@@ -408,11 +387,10 @@ export function CustomersTab({ canViewGovernmentProjects = false, canManageGover
       return;
     }
     setSelected(normalizeDetail(data.customer));
-    setTab(requestedSection || "Information");
+    setTab(resolveCustomerSection(requestedSection));
   }
   async function updateSelected(patch) {
     if (!selected) return;
-    if (patch.completionRefresh) { const value=patch.completionRefresh; setCustomers(current=>current.map(row=>row.id===selected.id?{...row,status:value.status,completedAt:value.completedAt}:row)); setSelected(current=>normalizeDetail({...current,status:value.status,completedAt:value.completedAt,entries:[...current.entries.filter(e=>e.kind!=="coc"),...value.documents]})); return true; }
     if (patch.fileDelete) {
       setSelected((current) => normalizeDetail({
         ...current,
@@ -593,7 +571,7 @@ export function CustomersTab({ canViewGovernmentProjects = false, canManageGover
               className={`${input} pl-9`}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search customers, jobs, email, phone, or address"
+              placeholder="Search customers, projects, email, phone, or address"
             />
           </div>
           <button
@@ -601,7 +579,7 @@ export function CustomersTab({ canViewGovernmentProjects = false, canManageGover
             onClick={() => setModal(true)}
           >
             <Plus className="h-4 w-4" />
-            Add Job
+            Add customer
           </button>
           <button
             className={`${button} ${filterOpen ? "border-[#D1B064] bg-[#FFF8E5]" : "border-slate-300 bg-white"}`}
@@ -609,9 +587,9 @@ export function CustomersTab({ canViewGovernmentProjects = false, canManageGover
           >
             <Filter className="h-4 w-4" />
             Filters
-            {(status || jobType) && (
+            {status && (
               <span className="rounded-full bg-[#D1B064] px-2 text-xs">
-                {Number(Boolean(status)) + Number(Boolean(jobType))}
+                1
               </span>
             )}
           </button>
@@ -634,24 +612,17 @@ export function CustomersTab({ canViewGovernmentProjects = false, canManageGover
           </div>
         </div>
         {filterOpen && (
-          <div className="grid gap-3 border-b border-slate-200 bg-slate-50 p-4 sm:grid-cols-3">
+          <div className="grid gap-3 border-b border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
             <Select
               value={status}
               onChange={setStatus}
-              label="Job status"
+              label="Project status"
               options={STATUSES}
-            />
-            <Select
-              value={jobType}
-              onChange={setJobType}
-              label="Job type"
-              options={JOB_TYPES}
             />
             <button
               className={`${button} mt-auto border-slate-300 bg-white`}
               onClick={() => {
                 setStatus("");
-                setJobType("");
               }}
             >
               Clear filters
@@ -663,14 +634,14 @@ export function CustomersTab({ canViewGovernmentProjects = false, canManageGover
             <Empty
               icon={Users}
               title="No customers found"
-              text="Try changing the filters or create a new homeowner job."
+              text="Try changing the filters or create a new Operator project."
               action={
                 <button
                   className={`${button} mt-4 border-[#D1B064] bg-[#D1B064]`}
                   onClick={() => setModal(true)}
                 >
                   <Plus className="h-4 w-4" />
-                  Add job
+                  Add customer
                 </button>
               }
             />
@@ -765,6 +736,7 @@ function normalizeDetail(customer) {
           x.type === "note" &&
           x.status !== "Archived" &&
           x.metadata?.archived !== true &&
+          x.metadata?.source !== "signed_agreement" &&
           !x.metadata?.presentation &&
           !x.metadata?.estimate,
       )
@@ -774,22 +746,6 @@ function normalizeDetail(customer) {
   };
 }
 function entryFromPatch(patch) {
-  if (patch.measurementLink)
-    return {
-      type: "measurement_link",
-      kind: patch.measurementLink.kind,
-      title: patch.measurementLink.title,
-      status: patch.measurementLink.status,
-      metadata: {
-        measurementId: patch.measurementLink.measurementId,
-        propertyLabel: patch.measurementLink.propertyLabel,
-        captureType: patch.measurementLink.captureType,
-        importMode: patch.measurementLink.importMode,
-        level: patch.measurementLink.level,
-        location: patch.measurementLink.location,
-        category: patch.measurementLink.category,
-      },
-    };
   if (patch.presentation)
     return {
       type: "note",
@@ -803,7 +759,7 @@ function entryFromPatch(patch) {
       type: "appointment",
       title: a.title,
       status: a.status,
-      startsAt: a.date ? `${a.date}T${a.time || "09:00"}:00` : null,
+      startsAt: a.startsAt,
       endsAt: a.endsAt || null,
       body: a.body || "",
       assignee: a.assignee,
@@ -879,6 +835,7 @@ function Metric({ label, value }) {
   );
 }
 function Status({ value }) {
+  value = projectStage(value);
   return (
     <span className="inline-flex rounded-full border border-[#D1B064]/50 bg-[#FFF8E5] px-2.5 py-1 text-xs font-semibold text-[#765513]">
       {value}
@@ -906,8 +863,8 @@ function CustomerCard({ customer, onClick }) {
       {governmentProject ? <GovernmentRibbon /> : null}
       {/* <span
         className={`absolute right-6 h-3.5 w-3.5 rounded-full border-2 border-[#D1B064] bg-[#FFF1C9] ${governmentProject ? "top-16" : "top-6"}`}
-        title={customer.status}
-        aria-label={`Status: ${customer.status}`}
+        title={projectStage(customer.status)}
+        aria-label={`Status: ${projectStage(customer.status)}`}
       /> */}
       <h3 className="max-w-[85%] text-[27px] font-normal leading-[1.15] tracking-tight text-slate-800">
         {customer.name}
@@ -915,7 +872,7 @@ function CustomerCard({ customer, onClick }) {
       <div className="mt-6 space-y-0.5 text-[15px] leading-snug text-slate-700">
         <p>{customer.phone || "No phone"}</p>
         <p className="truncate" title={customer.email}>{customer.email || "No email"}</p>
-        <p className="text-sm">{customer.jobType || customer.jobName || "Job type needed"}</p>
+        <p className="text-sm">{customer.jobName}</p>
       </div>
       <div className="mt-5 border-t border-slate-200 pt-5">
         <p className="text-sm font-bold uppercase text-slate-400">Price</p>
@@ -960,7 +917,7 @@ function InlineCustomerCell({ value, onSave, type = "text", options = [], placeh
     <span className="relative block">
       <SiteSelect aria-label={ariaLabel} disabled={disabled || saving} className={`${sharedClass} appearance-none pr-7`} value={draftValue} onChange={(event) => { setDraftValue(event.target.value); save(event.target.value); }}>
         <option value="">{placeholder}</option>
-        {options.map((option) => <option key={option} value={option}>{option}</option>)}
+        {options.map((option) => <option key={option} value={option}>{options === STATUSES ? projectStage(option) : option}</option>)}
       </SiteSelect>
       {saving ? <Loader2 className="pointer-events-none absolute right-2 top-2.5 h-4 w-4 animate-spin text-[#A77A21]" /> : <ChevronDown className="pointer-events-none absolute right-2 top-2.5 h-4 w-4 text-slate-400" />}
     </span>
@@ -1000,7 +957,7 @@ function CustomerRows({ customers, loading, assignees = [], canManageGovernmentP
   const targets=selection.menu?.targets || [];
   const editable=targets.every(id=>canManageGovernmentProjects || !customers.find(c=>c.id===id)?.labels?.includes(GOVERNMENT_PROJECT_LABEL));
   const assigneeOptions = [...new Set(assignees.map((person) => person.name).filter(Boolean))];
-  const columns = ["Customer", "Job", "Status", "Type", "Assigned", "Phone", "Phone type", "Organization", "Source", "Street address", "City", "State", "ZIP", "Mailing same", "Labels", "Appointments", "Updated", ""];
+  const columns = ["Customer", "Project", "Status", "Assigned", "Phone", "Phone type", "Organization", "Source", "Street address", "City", "State", "ZIP", "Mailing same", "Labels", "Appointments", "Updated", ""];
   return (
     <div className="overflow-x-auto rounded-xl border border-slate-200" onPointerDown={ripplePress}>
       {bulkError && <p role="alert" className="px-3 py-2 text-sm text-rose-700">{bulkError}</p>}
@@ -1011,7 +968,7 @@ function CustomerRows({ customers, loading, assignees = [], canManageGovernmentP
         {label:'Delete selected Customers',disabled:!editable || busy,run:ids=>setOperation({type:'delete',ids})},
       ]}/>
       {operation?.type==='delete' && <CustomerActionModal title={operation.ids.length===1?"Delete this Customer?":`Delete ${operation.ids.length} Customers?`} description="This permanently removes the selected Customer records and their files and entries." confirmLabel="Delete Customers" destructive busy={busy} onClose={()=>setOperation(null)} onConfirm={apply}/>}
-      {operation?.type==='status' && <div className="flex items-center gap-2 border-b px-3 py-2"><label>New status <select value={status} onChange={event=>setStatus(event.target.value)}>{STATUSES.map(value=><option key={value}>{value}</option>)}</select></label><button type="button" disabled={busy} onClick={apply}>Apply</button><button type="button" disabled={busy} onClick={()=>setOperation(null)}>Cancel</button></div>}
+      {operation?.type==='status' && <div className="flex items-center gap-2 border-b px-3 py-2"><label>New status <select value={status} onChange={event=>setStatus(event.target.value)}>{STATUSES.map(value=><option key={value} value={value}>{projectStage(value)}</option>)}</select></label><button type="button" disabled={busy} onClick={apply}>Apply</button><button type="button" disabled={busy} onClick={()=>setOperation(null)}>Cancel</button></div>}
       <p className="border-b bg-[#FFF8E5] px-3 py-2 text-xs font-medium text-[#765513]">Click any editable cell to update it. Text saves on Enter or when you leave the cell; dropdowns and toggles save immediately.</p>
       <table ref={table} className="min-w-[2450px] text-left text-sm">
         <thead className="sticky top-0 z-10 bg-slate-50">
@@ -1041,9 +998,8 @@ function CustomerRows({ customers, loading, assignees = [], canManageGovernmentP
                 <InlineCustomerCell ariaLabel={`Customer name for ${c.name}`} value={c.name} disabled={readOnly} onSave={save("name")} />
                 <InlineCustomerCell ariaLabel={`Email for ${c.name}`} type="email" value={c.email} placeholder="No email" disabled={readOnly} onSave={save("email")} />
               </td>
-              <td className="min-w-[190px] px-2 py-2"><InlineCustomerCell ariaLabel={`Job name for ${c.name}`} value={c.jobName} disabled={readOnly} onSave={save("jobName")} /></td>
+              <td className="min-w-[190px] px-2 py-2"><InlineCustomerCell ariaLabel={`Project name for ${c.name}`} value={c.jobName} disabled={readOnly} onSave={save("jobName")} /></td>
               <td className="min-w-[170px] px-2 py-2"><InlineCustomerCell ariaLabel={`Status for ${c.name}`} type="select" value={c.status} options={STATUSES} disabled={readOnly} onSave={save("status")} /></td>
-              <td className="min-w-[180px] px-2 py-2"><InlineCustomerCell ariaLabel={`Job type for ${c.name}`} type="select" value={c.jobType} options={JOB_TYPES} disabled={readOnly} onSave={save("jobType")} /></td>
               <td className="min-w-[170px] px-2 py-2"><InlineCustomerCell ariaLabel={`Assignee for ${c.name}`} type="select" value={c.assignee} options={assigneeOptions} placeholder="Unassigned" disabled={readOnly} onSave={save("assignee")} /></td>
               <td className="min-w-[155px] px-2 py-2"><InlineCustomerCell ariaLabel={`Phone for ${c.name}`} type="tel" value={c.phone} placeholder="No phone" disabled={readOnly} onSave={save("phone")} /></td>
               <td className="min-w-[130px] px-2 py-2"><InlineCustomerCell ariaLabel={`Phone type for ${c.name}`} type="select" value={c.phoneType} options={["Mobile", "Home", "Work", "Other"]} disabled={readOnly} onSave={save("phoneType")} /></td>
@@ -1053,7 +1009,7 @@ function CustomerRows({ customers, loading, assignees = [], canManageGovernmentP
               <td className="min-w-[140px] px-2 py-2"><InlineCustomerCell ariaLabel={`City for ${c.name}`} value={c.city} disabled={readOnly} onSave={save("city")} /></td>
               <td className="min-w-[100px] px-2 py-2"><InlineCustomerCell ariaLabel={`State for ${c.name}`} value={c.state} disabled={readOnly} onSave={save("state")} /></td>
               <td className="min-w-[110px] px-2 py-2"><InlineCustomerCell ariaLabel={`Postal code for ${c.name}`} value={c.postalCode} disabled={readOnly} onSave={save("postalCode")} /></td>
-              <td className="px-5 py-2 text-center"><InlineCustomerCell ariaLabel={`Customer mailing address matches property for ${c.name}`} type="toggle" value={c.customerSameAddress} disabled={readOnly} onSave={save("customerSameAddress", Boolean)} /></td>
+              <td className="px-5 py-2 text-center"><InlineCustomerCell ariaLabel={`Customer mailing address matches business address for ${c.name}`} type="toggle" value={c.customerSameAddress} disabled={readOnly} onSave={save("customerSameAddress", Boolean)} /></td>
               <td className="min-w-[210px] px-2 py-2"><InlineCustomerCell ariaLabel={`Labels for ${c.name}`} value={(c.labels || []).join(", ")} placeholder="No labels" disabled={readOnly} onSave={save("labels", (next) => [...new Set(String(next).split(",").map((label) => label.trim()).filter(Boolean))])} /></td>
               <td className="px-3 py-2 text-center font-semibold text-slate-600">{Number(c.appointmentCount || 0)}</td>
               <td className="min-w-[160px] px-3 py-2 text-xs text-slate-500">{c.updatedAt ? new Date(c.updatedAt).toLocaleString() : "—"}</td>
@@ -1094,7 +1050,7 @@ function Select({ label, value, onChange, options, required = false }) {
         >
           <option value="">Select…</option>
           {options.map((o) => (
-            <option key={o} value={o}>{optionLabel(o)}</option>
+            <option key={o} value={o}>{options === STATUSES ? projectStage(o) : optionLabel(o)}</option>
           ))}
         </SiteSelect>
         <ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-slate-400" />
@@ -1151,16 +1107,13 @@ function NewCustomerModal({ draft, setDraft, onClose, onSubmit, assignees = [], 
   const [confirmGovernment, setConfirmGovernment] = useState(false);
   const set = (k, v) => setDraft((d) => ({ ...d, [k]: v }));
   const governmentProject = (draft.labels || []).includes(GOVERNMENT_PROJECT_LABEL);
-  const valid = Boolean(
-    draft.address1 && draft.city && draft.state && draft.postalCode,
-  );
   return (
     <Modal wide onClose={onClose}>
       <form onSubmit={onSubmit}>
         <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[.16em] text-[#A77A21]">
-              New homeowner job
+              New Operator project
             </p>
             <h2 className="text-xl font-semibold">Add customer</h2>
           </div>
@@ -1172,7 +1125,7 @@ function NewCustomerModal({ draft, setDraft, onClose, onSubmit, assignees = [], 
             <X className="h-5 w-5" />
           </button>
         </header>
-        <div className="grid gap-7 p-6 lg:grid-cols-[1fr_320px]">
+        <div className="p-6">
           <div className="space-y-7">
             <FormSection title="Customer details">
               <div className="grid gap-4 sm:grid-cols-2">
@@ -1210,16 +1163,16 @@ function NewCustomerModal({ draft, setDraft, onClose, onSubmit, assignees = [], 
                 </label>
               </div>
             </FormSection>
-            <FormSection title="Job details">
+            <FormSection title="Project details">
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
-                  label="Job name"
+                  label="Project name"
                   required
                   value={draft.jobName}
                   onChange={(v) => set("jobName", v)}
                 />
                 <Select
-                  label="Job status"
+                  label="Project status"
                   required
                   value={draft.status}
                   onChange={(v) => set("status", v)}
@@ -1249,29 +1202,11 @@ function NewCustomerModal({ draft, setDraft, onClose, onSubmit, assignees = [], 
                     "Referral",
                     "Google",
                     "Facebook",
-                    "Home show",
+                    "Conference",
                     "Lead conversion",
                     "Other",
                   ]}
                 />
-                <TradeSelect
-                  label="Trades"
-                  required
-                  value={draft.jobType}
-                  onChange={(v) => set("jobType", v)}
-                  options={JOB_TYPES}
-                />
-                <label className="text-xs font-semibold text-slate-600">
-                  Installers required
-                  <input
-                    className={`${input} mt-1`}
-                    type="number"
-                    min="1"
-                    max="30"
-                    value={draft.requiredWorkers}
-                    onChange={(event) => set("requiredWorkers", Number(event.target.value))}
-                  />
-                </label>
                 {canViewGovernmentProjects ? <label className="sm:col-span-2 flex items-center gap-3 rounded-lg border border-slate-300 bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-700">
                   <input
                     type="checkbox"
@@ -1284,8 +1219,9 @@ function NewCustomerModal({ draft, setDraft, onClose, onSubmit, assignees = [], 
                 </label> : null}
               </div>
             </FormSection>
-            <FormSection title="Job address">
-              <div className="grid gap-4 sm:grid-cols-2">
+            <details className="rounded-xl border border-slate-200 p-4">
+              <summary className="cursor-pointer text-sm font-semibold">Business and mailing address (optional)</summary>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <Field
                     label="Address 1"
@@ -1321,51 +1257,16 @@ function NewCustomerModal({ draft, setDraft, onClose, onSubmit, assignees = [], 
                   onChange={(v) => set("country", v)}
                 />
               </div>
-            </FormSection>
-          </div>
-          <aside className="lg:sticky lg:top-24 lg:self-start">
-            <div className="overflow-hidden rounded-xl border border-slate-200">
-              <div className="h-52 bg-slate-100">
-                {valid ? (
-                  <iframe
-                    title="Job address map"
-                    className="h-full w-full border-0"
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    src={`https://maps.google.com/maps?q=${encodeURIComponent(address(draft))}&z=16&output=embed`}
-                  />
-                ) : (
-                  <div className="flex h-full items-center justify-center p-6 text-center">
-                    <div>
-                      <MapPin className="mx-auto h-8 w-8 text-slate-400" />
-                      <p className="mt-3 font-semibold">No valid address</p>
-                      <p className="mt-1 text-sm text-slate-500">
-                        Enter a valid address to generate a map.
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-            {valid && (
-              <a
-                className="mt-3 inline-flex text-sm font-semibold text-[#8A681E] underline"
-                target="_blank"
-                rel="noreferrer"
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address(draft))}`}
-              >
-                Open in Google Maps
-              </a>
-            )}
             <label className="mt-4 flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
                 checked={draft.customerSameAddress}
                 onChange={(e) => set("customerSameAddress", e.target.checked)}
               />
-              Use job address for customer
+              Use business address for mailing
             </label>
-          </aside>
+            </details>
+          </div>
         </div>
         <footer className="sticky bottom-0 flex justify-end gap-3 border-t bg-white px-6 py-4">
           <button
@@ -1377,7 +1278,7 @@ function NewCustomerModal({ draft, setDraft, onClose, onSubmit, assignees = [], 
           </button>
           <button className={`${button} border-[#D1B064] bg-[#D1B064]`}>
             <Check className="h-4 w-4" />
-            Create customer & job
+            Create customer
           </button>
         </footer>
       </form>
@@ -1430,10 +1331,10 @@ function CustomerAddressOverlay({ draft, setDraft }) {
               Customer address
             </p>
             <h3 className="mt-1 text-xl font-semibold">
-              Enter the homeowner mailing address
+              Enter the Operator mailing address
             </h3>
             <p className="mt-1 text-sm text-slate-500">
-              This address is stored separately from the job property.
+              This address is stored separately from the business address.
             </p>
           </div>
           <button
@@ -1534,7 +1435,7 @@ function CustomerWorkspace({
                 <Status value={customer.status} />
               </div>
               <p className="mt-1 text-sm font-medium text-slate-700">
-                {customer.jobName} · {customer.jobType}
+                {customer.jobName}
               </p>
               <p className="mt-1 text-sm text-slate-500">{address(customer)}</p>
             </div>
@@ -1563,7 +1464,7 @@ function CustomerWorkspace({
             <button
               className={`${button} border-rose-200 bg-white text-rose-700`}
               onClick={() =>
-                confirm("Delete this customer and job?") && onDelete()
+                confirm("Delete this customer and project?") && onDelete()
               }
             >
               <Trash2 className="h-4 w-4" />
@@ -1611,22 +1512,18 @@ function CustomerWorkspace({
 function Detail({ customer, tab, onUpdate, assignees, canViewGovernmentProjects }) {
   if (tab === "Information")
     return <Info customer={customer} onUpdate={onUpdate} assignees={assignees} canViewGovernmentProjects={canViewGovernmentProjects} />;
-  if (tab === "Tools") return <Tools customer={customer} />;
   if (tab === "Appointments")
-    return <Appointments customer={customer} onUpdate={onUpdate} />;
-  if (tab === "Installers") return <CustomerInstallers customer={customer} />;
+    return <Appointments key="meetings" customer={customer} onUpdate={onUpdate} />;
+  if (tab === "Installers") return <Appointments key="hardware" hardware customer={customer} onUpdate={onUpdate} />;
   if (tab === "Notes") return <Notes customer={customer} onUpdate={onUpdate} />;
   if (tab === "Photos")
     return <FileArea customer={customer} onUpdate={onUpdate} photos />;
   if (tab === "Documents") return <CustomerDocumentSection customer={customer} section="documents" />;
-  if (tab === "Measurements") return <Measurements customer={customer} onUpdate={onUpdate} />;
   if (tab === "History") return <HistoryTab customer={customer} />;
-  if (tab === "COC") return <Panel title="COC" icon={FileSignature}><CocWorkspace customer={customer} /></Panel>;
-  if (tab === "Production handoff") return <ProductionHandoff customer={customer} />;
   if (tab === "Presentations") return <CustomerDocumentSection customer={customer} section="presentations" />;
   if (tab === "Estimates") return <Estimates customer={customer} onUpdate={onUpdate} />;
   if (tab === "Invoices") return <InvoiceWorkspace customerId={String(customer.id)} />;
-  if (["Proposal", "Agreement", "Inspection", "Signatures"].includes(tab)) return <CustomerDocumentSection customer={customer} section={tab.toLowerCase()} onUpdate={onUpdate} />;
+  if (["Proposal", "Agreement", "Signatures"].includes(tab)) return <CustomerDocumentSection customer={customer} section={tab.toLowerCase()} onUpdate={onUpdate} />;
   return <Info customer={customer} onUpdate={onUpdate} assignees={assignees} canViewGovernmentProjects={canViewGovernmentProjects} />;
 }
 function Panel({ title, icon: Icon, action, children }) {
@@ -1642,9 +1539,6 @@ function Panel({ title, icon: Icon, action, children }) {
       <div className="p-5">{children}</div>
     </section>
   );
-}
-function CustomerInstallers({ customer }) {
-  return <Panel title="Installers" icon={Users}><a className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-900 hover:bg-slate-50" href="/dashboard?tab=installers">Open installer schedule</a><JobDocuments customerId={customer.id} /></Panel>;
 }
 function CustomerAddressSearch({customer,readOnly,onUpdate}) {
   const [query,setQuery]=useState(customer.address1 || '');
@@ -1687,8 +1581,8 @@ function Info({ customer, onUpdate, assignees = [], canViewGovernmentProjects = 
   const governmentProject = (customer.labels || []).includes(GOVERNMENT_PROJECT_LABEL);
   const readOnly = governmentProject && !canViewGovernmentProjects;
   return (
-    <Panel title="Customer and job information" icon={Users}>
-      {readOnly ? <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">Read Only Government access: you can review this job, but only staff with Full Permissions can change it.</p> : null}
+    <Panel title="Customer and project information" icon={Users}>
+      {readOnly ? <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">Read Only Government access: you can review this project, but only staff with Full Permissions can change it.</p> : null}
       <fieldset
         disabled={readOnly}
         data-testid="customer-information-fields"
@@ -1716,15 +1610,9 @@ function Info({ customer, onUpdate, assignees = [], canViewGovernmentProjects = 
           options={STATUSES}
         />
         <Field
-          label="Job name"
+          label="Project name"
           value={customer.jobName}
           onChange={(v) => onUpdate({ jobName: v })}
-        />
-        <TradeSelect
-          label="Trades"
-          value={customer.jobType}
-          onChange={(v) => onUpdate({ jobType: v })}
-          options={JOB_TYPES}
         />
         <AssigneePicker
           employees={assignees}
@@ -1788,67 +1676,15 @@ function Info({ customer, onUpdate, assignees = [], canViewGovernmentProjects = 
     </Panel>
   );
 }
-function Tools({ customer }) {
-  const q = encodeURIComponent(address(customer));
-  const search = (suffix) => `https://www.google.com/search?q=${encodeURIComponent(`${address(customer)} ${suffix}`)}`;
-  return (
-    <Panel title="Property intelligence" icon={Wrench}>
-      <p className="mb-4 text-sm text-slate-500">Fast public-source research for imagery, parcels, hazards, permits, valuation, and market context.</p>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <ToolCard
-          icon={MapPin}
-          title="Google Maps"
-          text="Satellite, Street View, routes, and nearby context."
-          href={`https://www.google.com/maps/search/?api=1&query=${q}`}
-        />
-        <ToolCard
-          icon={ExternalLink}
-          title="Zillow"
-          text="Public property details and market context."
-          href={`https://www.zillow.com/homes/${q}_rb/`}
-        />
-        <ToolCard icon={MapPin} title="Google Earth" text="3D terrain, historical imagery, and site context." href={`https://earth.google.com/web/search/${q}`} />
-        <ToolCard icon={MapPin} title="Bing Maps" text="Aerial imagery and an alternate street dataset." href={`https://www.bing.com/maps?q=${q}`} />
-        <ToolCard icon={ExternalLink} title="Realtor.com" text="Listing history, tax facts, and neighborhood data." href={`https://www.realtor.com/realestateandhomes-search/${q}`} />
-        <ToolCard icon={ExternalLink} title="Redfin" text="Sales history, estimates, and comparable properties." href={`https://www.redfin.com/search#query=${q}`} />
-        <ToolCard icon={MapPin} title="County parcel records" text="Find assessor, parcel, ownership, and tax records." href={search("county assessor parcel property records")} />
-        <ToolCard icon={ClipboardCheck} title="Permit records" text="Find local building permits and inspection records." href={search("building permits inspection records")} />
-        <ToolCard icon={MapPin} title="FEMA flood maps" text="Research mapped flood zones and flood risk." href={`https://msc.fema.gov/portal/search?AddressQuery=${q}`} />
-        <ToolCard icon={Image} title="Sentinel satellite" text="Explore recent public satellite imagery." href={`https://apps.sentinel-hub.com/eo-browser/?zoom=15&search=${q}`} />
-        <ToolCard icon={ExternalLink} title="EPA environment" text="Look for nearby environmental sites and records." href={search("site:epa.gov environmental records")} />
-        <ToolCard icon={ExternalLink} title="Local zoning" text="Find municipal zoning maps and land-use rules." href={search("zoning map land use")} />
-      </div>
-    </Panel>
-  );
-}
-function ToolCard({ icon: Icon, title, text, href }) {
-  return (
-    <a
-      target="_blank"
-      rel="noreferrer"
-      href={href}
-      className="flex items-center gap-4 rounded-xl border border-slate-200 p-5 hover:border-[#D1B064] hover:bg-[#FFF8E5]"
-    >
-      <span className="rounded-xl border border-[#D1B064] bg-[#FFF8E5] p-3 text-[#765513]">
-        <Icon className="h-5 w-5" />
-      </span>
-      <span>
-        <b>{title}</b>
-        <span className="mt-1 block text-sm text-slate-500">{text}</span>
-      </span>
-      <ExternalLink className="ml-auto h-4 w-4" />
-    </a>
-  );
-}
 function appointmentColor(color) {
   return { blue: "border-blue-500 bg-blue-50 text-blue-900", green: "border-emerald-500 bg-emerald-50 text-emerald-900", violet: "border-violet-500 bg-violet-50 text-violet-900", red: "border-rose-500 bg-rose-50 text-rose-900" }[color] || "border-[#D1B064] bg-[#FFF8E5] text-[#5f4717]";
 }
 
-function Appointments({ customer, onUpdate }) {
+function Appointments({ customer, onUpdate, hardware = false }) {
   const emptyDraft = () => ({
-    id: null, title: "", date: "", startTime: "09:00", endDate: "", endTime: "10:00",
+    id: null, title: hardware ? "Hardware installation" : "", date: "", startTime: "09:00", endDate: "", endTime: "10:00",
     allDay: false, timezone: APPOINTMENT_TIMEZONE,
-    recurrence: "none", recurrenceEnd: "", meetingType: "customer_site", phoneNumber: customer.phone || "",
+    recurrence: "none", recurrenceEnd: "", hardwareInstallation: hardware, category: hardware ? "job" : "meeting", meetingType: hardware || !customer.phone ? "customer_site" : "phone_call", phoneNumber: customer.phone || "",
     location: [customer.address1, customer.city, customer.state, customer.postalCode].filter(Boolean).join(", "),
     reminders: [{ method: "email", amount: 30, unit: "minutes" }], smsNotifications: false, smsPhoneNumber: customer.phone || "", assignee: customer.assignee || "",
     calendarColor: "gold", availability: "busy", visibility: "default", description: "",
@@ -1889,7 +1725,7 @@ function Appointments({ customer, onUpdate }) {
     const startParts = appointmentParts(appointment.startsAt, timezone);
     const endParts = appointmentParts(appointment.endsAt, timezone);
     setDraft({
-      ...emptyDraft(), id: appointment.id, title: appointment.title || "", date: startParts.date,
+      ...emptyDraft(), hardwareInstallation: false, category: "meeting", id: appointment.id, title: appointment.title || "", date: startParts.date,
       startTime: startParts.time || "09:00", endDate: endParts.date || startParts.date,
       endTime: endParts.time || "10:00", assignee: appointment.assignee || "",
       description: appointment.body || "", ...meta, timezone,
@@ -1954,7 +1790,7 @@ function Appointments({ customer, onUpdate }) {
       }
       saved = await onUpdate({ reschedule: { id: draft.id, title: draft.title, startsAt, endsAt, assignee: draft.assignee, body: draft.description, status: "Scheduled", metadata } });
     } else {
-      saved = await onUpdate({ appointments: [...(customer.appointments || []), { title: draft.title, date: draft.date, time: draft.allDay ? "00:00" : draft.startTime, endsAt, body: draft.description, assignee: draft.assignee, status: "Scheduled", metadata }] });
+      saved = await onUpdate({ appointments: [...(customer.appointments || []), { title: draft.title, startsAt, endsAt, body: draft.description, assignee: draft.assignee, status: "Scheduled", metadata }] });
     }
     if (saved !== false) setOpen(false);
   };
@@ -2008,7 +1844,7 @@ function Appointments({ customer, onUpdate }) {
   }
   return (
     <Panel
-      title="Appointments"
+      title={hardware ? "Installers" : "Appointments"}
       icon={CalendarDays}
       action={
         <button
@@ -2016,10 +1852,18 @@ function Appointments({ customer, onUpdate }) {
           onClick={openCreate}
         >
           <Plus className="h-4 w-4" />
-          Add appointment
+          {hardware ? "Schedule installation" : "Add appointment"}
         </button>
       }
     >
+      {hardware && <div className="mb-5 space-y-2">
+        <p className="text-sm text-slate-600">Schedule an on-site hardware installation and assign the installer. The shared calendar below shows other appointments for availability.</p>
+        {(customer.appointments || []).filter(item => item.metadata?.hardwareInstallation).map(item => (
+          <button key={item.id} type="button" onClick={() => openEdit(item)} className="block w-full rounded-lg border p-3 text-left text-sm">
+            <strong>{item.title}</strong> · {item.date} {item.time} {item.metadata.timezone} · {item.assignee || "Unassigned"} · {item.status}
+          </button>
+        ))}
+      </div>}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-lg font-semibold text-slate-950">
@@ -2145,10 +1989,10 @@ function Appointments({ customer, onUpdate }) {
               </div>
               <Select label="Repeats" value={draft.recurrence} onChange={(v) => setDraft((d) => ({ ...d, recurrence: v }))} options={["none", "daily", "weekly", "monthly", "yearly"]} />
               {draft.recurrence !== "none" ? <Field required type="date" label="Repeat until (within 30 days)" value={draft.recurrenceEnd} onChange={(v) => setDraft((d) => ({ ...d, recurrenceEnd: v }))} /> : null}
-              <Select label="Appointment type" value={draft.meetingType} onChange={(v) => setDraft((d) => ({ ...d, meetingType: v }))} options={["customer_site", "phone_call", "in_office", "custom_location"]} />
+              <Select label="Meeting format" value={draft.meetingType} onChange={(v) => setDraft((d) => ({ ...d, meetingType: v }))} options={["customer_site", "phone_call", "in_office", "custom_location"]} />
               {draft.meetingType === "phone_call" ? <Field required label="Phone number to call" value={draft.phoneNumber} onChange={(v) => setDraft((d) => ({ ...d, phoneNumber: v }))} /> : null}
               {["customer_site", "in_office", "custom_location"].includes(draft.meetingType) ? <Field required label="Location" value={draft.location} onChange={(v) => setDraft((d) => ({ ...d, location: v }))} /> : null}
-              <Field label="Organizer / assigned to" value={draft.assignee} onChange={(v) => setDraft((d) => ({ ...d, assignee: v }))} />
+              <Field label={draft.hardwareInstallation ? "Hardware installer" : "Organizer / assigned to"} value={draft.assignee} onChange={(v) => setDraft((d) => ({ ...d, assignee: v }))} />
               <Select label="Calendar color" value={draft.calendarColor} onChange={(v) => setDraft((d) => ({ ...d, calendarColor: v }))} options={["gold", "blue", "green", "violet", "red"]} />
               <Select label="Availability" value={draft.availability} onChange={(v) => setDraft((d) => ({ ...d, availability: v }))} options={["busy", "free"]} />
               <Select label="Visibility" value={draft.visibility} onChange={(v) => setDraft((d) => ({ ...d, visibility: v }))} options={["default", "public", "private"]} />
@@ -2232,11 +2076,11 @@ function Notes({ customer, onUpdate }) {
     }
   }
   return (
-    <Panel title="Job notes" icon={NotebookPen}>
+    <Panel title="Project notes" icon={NotebookPen}>
       <div className="flex gap-2">
         <textarea
           className={`${input} h-24 py-3`}
-          placeholder="Add a customer or job note…"
+          placeholder="Add a customer or project note…"
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
@@ -2280,18 +2124,17 @@ function Notes({ customer, onUpdate }) {
   );
 }
 const CUSTOMER_FILE_SECTIONS = {
-  documents: { title: "Documents", icon: FileText, kind: "job_document", accept: ".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.rtf,.odt,.ods,.xml,.json,.zip,.dxf,.dwg,.skp,.ifc" },
+  documents: { title: "Documents", icon: FileText, kind: "job_document", accept: ".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.rtf,.odt,.ods,.xml,.json,.zip,.md,.yaml,.yml,.log" },
   presentations: { title: "Presentations", icon: Presentation, kind: "presentation", accept: ".ppt,.pptx,.pps,.ppsx,.odp,.pdf,.key" },
   proposal: { title: "Proposal", icon: FileText, kind: "proposal", accept: ".pdf,.doc,.docx,.xls,.xlsx" },
   agreement: { title: "Agreement", icon: FileSignature, kind: "agreement", accept: ".pdf,.doc,.docx" },
-  inspection: { title: "Inspection", icon: ClipboardCheck, kind: "inspection", accept: ".pdf,.doc,.docx,.xls,.xlsx,.csv,.jpg,.jpeg,.png" },
   signatures: { title: "Signatures", icon: FileSignature, kind: "signatures", accept: ".pdf,.doc,.docx,.jpg,.jpeg,.png" },
 };
 
 function CustomerDocumentSection({ customer, section, onUpdate }) {
   const [handoff,setHandoff]=useState(null);
   const config = CUSTOMER_FILE_SECTIONS[section];
-  const initial = useMemo(() => (customer.entries || []).filter((entry) => (entry.type === "file" || (section === "inspection" && entry.metadata?.source === "signed_agreement")) && entry.status !== "Archived" && entry.metadata?.archived !== true && !(section === "proposal" && ["estimate_attachment","estimate_line_attachment"].includes(entry.metadata?.source)) && (entry.metadata?.customerSection === section || entry.kind === config.kind || (section === "documents" && ["job_document", "resource"].includes(entry.kind)) || (section === "signatures" && Number(entry.metadata?.signatureCount||0)>0))), [config.kind, customer.entries, section]);
+  const initial = useMemo(() => (customer.entries || []).filter((entry) => entry.type === "file" && entry.status !== "Archived" && entry.metadata?.archived !== true && !(section === "proposal" && ["estimate_attachment","estimate_line_attachment"].includes(entry.metadata?.source)) && (entry.metadata?.customerSection === section || entry.kind === config.kind || (section === "documents" && ["job_document", "resource", "inspection", "coc"].includes(entry.kind)) || (section === "signatures" && Number(entry.metadata?.signatureCount||0)>0))), [config.kind, customer.entries, section]);
   const [items, setItems] = useState(initial);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -2304,12 +2147,11 @@ function CustomerDocumentSection({ customer, section, onUpdate }) {
   async function upload(event) { const files = [...event.target.files]; setUploading(true); setError(""); try { for (const file of files) { const entry = await customerR2Upload(file, { customerId: customer.id, kind: config.kind, metadata: { customerSection: section, source: "custom_upload" } }); setItems((current) => [entry, ...current.filter(item=>item.id!==entry.id)]); } } catch (uploadError) { setError(uploadError.message); } finally { setUploading(false); event.target.value = ""; } }
   async function remove() { const item=pendingRemove;if(!item)return;setRemoving(true);setError("");try{const response=await fetch(`/api/dashboard/customers/${customer.id}/entries/${item.id}`,{method:"DELETE"});const payload=await response.json().catch(()=>({}));if(!response.ok)throw new Error(payload.error||"Unable to remove file.");setItems(current=>current.filter(entry=>String(entry.id)!==String(item.id)));await onUpdate?.({fileDelete:item.id});setPendingRemove(null);}catch(removeError){setError(removeError.message||"Unable to remove file.");}finally{setRemoving(false);}}
   async function refreshProposal(item) { setConvertingId(item.id);setError("");try { const response=await fetch(`/api/dashboard/customers/${customer.id}/entries/${item.metadata.sourceEstimateId}/proposal?refresh=1`,{method:'POST'}); const data=await response.json(); if(!response.ok)throw new Error(data.error); setItems(current=>current.map(entry=>entry.id===item.id?data.entry:entry)); await onUpdate?.({fileEntry:data.entry}); }catch(e){setError(e.message);}finally{setConvertingId('');} }
-  async function retryDigest(item) { setConvertingId(item.id);setError('');try {const response=await fetch(`/api/dashboard/customers/${customer.id}/entries/${item.id}/inspection-digest`,{method:'POST'});const data=await response.json();if(!response.ok)throw new Error(data.error);setItems(current=>current.map(entry=>entry.id===item.id?data.entry:entry));await onUpdate?.({fileEntry:data.entry});}catch(e){setError(e.message);}finally{setConvertingId('');} }
   async function proceedToAgreement(item) { setConvertingId(item.id); setError(""); try { const response = await fetch(`/api/dashboard/customers/${customer.id}/entries/${item.id}/agreement`, { method: "POST" }); const payload = await response.json(); if (!response.ok) throw new Error(payload.error || "Unable to prepare the Agreement."); await onUpdate?.({ fileEntry: payload.entry }); window.location.href = `/dashboard/customer-pdf/${encodeURIComponent(customer.id)}/${encodeURIComponent(payload.entry.id)}?guided=1`; } catch (conversionError) { setError(conversionError.message); setConvertingId(""); } }
   function sourceEstimate(item) { return item.metadata?.estimateSnapshot || (customer.entries || []).find((entry) => String(entry.id) === String(item.metadata?.sourceEstimateId)); }
   return <Panel title={config.title} icon={config.icon} action={<div className="flex flex-wrap gap-2"><button type="button" onClick={() => setPickerOpen(true)} className={`${button} border-slate-300 bg-white`}>Attach existing file</button><label className={`${button} cursor-pointer border-[#D1B064] bg-[#D1B064]`}>{uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}{uploading ? "Uploading…" : "Upload custom"}<input type="file" multiple accept={config.accept} className="hidden" disabled={uploading} onChange={upload} /></label></div>}>
-    <p className="mb-4 text-sm text-slate-600">{section === "proposal" ? "Review the proposed work and price. Convert your chosen Proposal to an Agreement when ready to sign." : section === "agreement" ? "Complete every required homeowner field, then submit the Agreement." : section === "inspection" ? "Review potential inspection TODOs from the signed Agreement and add inspection documents here." : section === "signatures" ? "Download the completed Agreement pack, including its signed paperwork." : "Choose reusable company files from Library or upload documents specific to this customer."}</p>{error ? <p role="alert" className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p> : null}
-    {items.length ? <div className="divide-y rounded-xl border border-slate-200">{items.map((item) => { const estimate = sourceEstimate(item); if(item.metadata?.source==='signed_agreement') return <section key={item.id} className="px-4 py-3"><h3 className="text-sm font-semibold">Suggested inspection tasks</h3><p className="mt-3 whitespace-pre-wrap text-sm leading-6">{item.body}</p>{item.metadata.inspectionDigest?.status!=='ready'?<button className="mt-3 rounded-md border px-3 py-1 text-xs" disabled={Boolean(convertingId)} onClick={()=>retryDigest(item)}>{convertingId===item.id?'Generating…':'Retry AI suggestions'}</button>:null}</section>; return <div key={item.id} className="flex flex-wrap items-center gap-3 p-4"><FileText className="h-5 w-5 text-[#A77A21]" /><div className="min-w-0 flex-1"><SharedFile file={{ref:`customer:${customer.id}:${item.id}`,name:item.title || item.name,mimeType:item.mimeType,sizeBytes:item.sizeBytes,createdAt:item.createdAt,author:item.author?.name || "Staff"}} onRemove={()=>setPendingRemove(item)}/><p className="text-xs text-slate-500">{item.metadata?.source === "generated_from_estimate" ? "Generated Proposal" : item.metadata?.source === "generated_from_proposal" ? "Prepared from Proposal" : item.metadata?.source === "library" ? "From Library" : "Custom upload"}{estimate ? ` · Estimate #${estimate.id} · $${Number(estimate.metadata?.total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ""}{item.metadata?.status ? ` · ${item.metadata.status}` : ""}{item.sizeBytes ? ` · ${Math.ceil(item.sizeBytes / 1024)} KB` : ""}</p></div>{section === "proposal" && item.metadata?.sourceEstimateId && !item.metadata?.estimateSnapshot ? <button type="button" onClick={()=>refreshProposal(item)} disabled={Boolean(convertingId)} className={`${button} border-stone-200 bg-white`}>Refresh Proposal</button> : null}{section === "proposal" && item.metadata?.sourceEstimateId && item.metadata?.estimateSnapshot ? <button type="button" onClick={() => proceedToAgreement(item)} disabled={Boolean(convertingId)} className={`${button} border-[#D1B064] bg-[#D1B064] disabled:opacity-50`}>{convertingId === item.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSignature className="h-4 w-4" />}{convertingId === item.id ? "Preparing…" : "Proceed to Agreement"}</button> : null}{item.kind==="job_document" && item.metadata?.salesRecordingId ? <button type="button" onClick={()=>setHandoff(item)} className="rounded border px-2 py-1 text-sm">Open handoff</button> : <a href={`/dashboard/customer-pdf/${customer.id}/${item.id}`} className="rounded p-2 hover:bg-slate-100" aria-label={`Preview ${item.title || item.name}`}><ExternalLink className="h-4 w-4" /></a>}<a href={`/api/dashboard/customers/${customer.id}/files/${item.id}?download=1`} className="rounded p-2 hover:bg-slate-100" aria-label={`Download ${item.title || item.name}`}><Download className="h-4 w-4" /></a>{item.kind!=="agreement" && !item.metadata?.agreementSubmission && <button onClick={() => {setError("");setPendingRemove(item);}} className="rounded p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-700" aria-label={`Remove ${item.title || item.name}`}><Trash2 className="h-4 w-4" /></button>}</div>; })}</div> : <Empty icon={config.icon} title={`No ${config.title.toLowerCase()} files yet`} text="Select reusable documents from Library or upload a custom file for this customer." />}
+    <p className="mb-4 text-sm text-slate-600">{section === "proposal" ? "Review the proposed work and price. Convert your chosen Proposal to an Agreement when ready to sign." : section === "agreement" ? "Complete every required Operator field, then submit the Agreement." : section === "signatures" ? "Download the completed Agreement pack, including its signed paperwork." : "Choose reusable company files from Library or upload documents specific to this customer."}</p>{error ? <p role="alert" className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p> : null}
+    {items.length ? <div className="divide-y rounded-xl border border-slate-200">{items.map((item) => { const estimate = sourceEstimate(item); return <div key={item.id} className="flex flex-wrap items-center gap-3 p-4"><FileText className="h-5 w-5 text-[#A77A21]" /><div className="min-w-0 flex-1"><SharedFile file={{ref:`customer:${customer.id}:${item.id}`,name:item.title || item.name,mimeType:item.mimeType,sizeBytes:item.sizeBytes,createdAt:item.createdAt,author:item.author?.name || "Staff"}} onRemove={()=>setPendingRemove(item)}/><p className="text-xs text-slate-500">{item.metadata?.source === "generated_from_estimate" ? "Generated Proposal" : item.metadata?.source === "generated_from_proposal" ? "Prepared from Proposal" : item.metadata?.source === "library" ? "From Library" : "Custom upload"}{estimate ? ` · Estimate #${estimate.id} · $${Number(estimate.metadata?.total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ""}{item.metadata?.status ? ` · ${item.metadata.status}` : ""}{item.sizeBytes ? ` · ${Math.ceil(item.sizeBytes / 1024)} KB` : ""}</p></div>{section === "proposal" && item.metadata?.sourceEstimateId && !item.metadata?.estimateSnapshot ? <button type="button" onClick={()=>refreshProposal(item)} disabled={Boolean(convertingId)} className={`${button} border-stone-200 bg-white`}>Refresh Proposal</button> : null}{section === "proposal" && item.metadata?.sourceEstimateId && item.metadata?.estimateSnapshot ? <button type="button" onClick={() => proceedToAgreement(item)} disabled={Boolean(convertingId)} className={`${button} border-[#D1B064] bg-[#D1B064] disabled:opacity-50`}>{convertingId === item.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSignature className="h-4 w-4" />}{convertingId === item.id ? "Preparing…" : "Proceed to Agreement"}</button> : null}{item.kind==="job_document" && item.metadata?.salesRecordingId ? <button type="button" onClick={()=>setHandoff(item)} className="rounded border px-2 py-1 text-sm">Open handoff</button> : <a href={`/dashboard/customer-pdf/${customer.id}/${item.id}`} className="rounded p-2 hover:bg-slate-100" aria-label={`Preview ${item.title || item.name}`}><ExternalLink className="h-4 w-4" /></a>}<a href={`/api/dashboard/customers/${customer.id}/files/${item.id}?download=1`} className="rounded p-2 hover:bg-slate-100" aria-label={`Download ${item.title || item.name}`}><Download className="h-4 w-4" /></a>{item.kind!=="agreement" && !item.metadata?.agreementSubmission && <button onClick={() => {setError("");setPendingRemove(item);}} className="rounded p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-700" aria-label={`Remove ${item.title || item.name}`}><Trash2 className="h-4 w-4" /></button>}</div>; })}</div> : <Empty icon={config.icon} title={`No ${config.title.toLowerCase()} files yet`} text="Select reusable documents from Library or upload a custom file for this customer." />}
     {handoff && <CustomerHandoffEditor customerId={customer.id} item={handoff} onClose={()=>setHandoff(null)}/>}
     {pickerOpen ? <FilePicker target={{target:"customer",customerId:String(customer.id),kind:config.kind || ({documents:"job_document",presentations:"presentation"})[section] || section}} onClose={()=>setPickerOpen(false)} onChoose={result=>{if(result.entry)setItems(current=>[result.entry,...current.filter(entry=>entry.id!==result.entry.id)]);}}/> : null}{pendingRemove?<CustomerActionModal title={`Remove ${pendingRemove.title||pendingRemove.name}?`} description={`This permanently removes the file from this Customer’s ${config.title} section.`} confirmLabel="Remove file" destructive busy={removing} error={error} onClose={()=>{setPendingRemove(null);setError("");}} onConfirm={remove}/>:null}
   </Panel>;
@@ -2418,7 +2260,7 @@ function FileArea({ customer, onUpdate, photos = false }) {
               accept={
                 photos
                   ? "image/*"
-                  : ".pdf,.xls,.xlsx,.csv,.xml,.json,.zip,.window,.dxf,.skp,.dwg,.gltf,.doc,.docx,.odt,.ods,.txt,.rtf,.ifc"
+                  : ".pdf,.xls,.xlsx,.csv,.xml,.json,.zip,.md,.yaml,.yml,.log,.doc,.docx,.odt,.ods,.txt,.rtf,.ifc"
               }
               onChange={upload}
             />
@@ -2435,7 +2277,7 @@ function FileArea({ customer, onUpdate, photos = false }) {
             }}
             className={`border-b-2 px-4 py-2 text-sm font-semibold ${documentKind === "job_document" ? "border-[#D1B064] text-slate-950" : "border-transparent text-slate-500"}`}
           >
-            Job Documents
+            Project Documents
           </button>
           <button
             onClick={() => {
@@ -2530,13 +2372,13 @@ function FileArea({ customer, onUpdate, photos = false }) {
               ? "No photos uploaded"
               : documentKind === "resource"
                 ? "No resources"
-                : "No job documents"
+                : "No project documents"
           }
           text={
             photos
-              ? "Create a visual record of the property and completed work."
+              ? "Add screenshots, design references or hardware photos."
               : documentKind === "resource"
-                ? "Store addendums, legal references, manufacturer resources, and reusable project files."
+                ? "Store specifications, technical documentation and project files."
                 : "Upload plans, PDFs, spreadsheets, CAD files, contracts, and project resources."
           }
         />
@@ -2545,156 +2387,11 @@ function FileArea({ customer, onUpdate, photos = false }) {
     </>
   );
 }
-function Measurements({ customer, onUpdate }) {
-  const [measurementSettings, setMeasurementSettings] = useState(null);
-  const [level, setLevel] = useState("");
-  const [location, setLocation] = useState("");
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/dashboard/catalog/presets", { cache: "no-store", signal: controller.signal })
-      .then((response) => response.json())
-      .then((payload) => setMeasurementSettings(payload.settings?.measurements ?? null))
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
-  const [records, setRecords] = useState([]),
-    [loading, setLoading] = useState(true),
-    [importOpen, setImportOpen] = useState(false),
-    [query, setQuery] = useState(""),
-    [busyId, setBusyId] = useState(""),
-    [exportingId, setExportingId] = useState(""),
-    [error, setError] = useState("");
-  useEffect(() => {
-    let live = true;
-    fetch("/api/dashboard/measurements?scope=all", { cache: "no-store" })
-      .then(async (response) => {
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(payload.error || "Unable to load measurements.");
-        return payload;
-      })
-      .then((d) => {
-        if (live) { setRecords(d.items || []); setError(""); }
-      })
-      .catch((reason) => {
-        if (live) setError(reason instanceof Error ? reason.message : "Unable to load measurements.");
-      })
-      .finally(() => {
-        if (live) setLoading(false);
-      });
-    return () => {
-      live = false;
-    };
-  }, []);
-  const links = (customer.entries || []).filter((e) => e.type === "measurement_link");
-  const linkedIds = new Set(links.map((e) => e.metadata?.measurementId).filter(Boolean));
-  const imported = Array.from(new Map(links.map((entry) => {
-    const measurementId = entry.metadata?.measurementId;
-    const record = records.find((item) => String(item.id) === String(measurementId));
-    return [String(measurementId || entry.id), { entry, record, measurementId }];
-  })).values()).filter(({ entry, record }) => !measurementSettings ||
-    measurementSettings.customerCategories.includes(entry.metadata?.category || classifyEstimateMeasurement(record?.captureType || entry.kind)));
-  const selectable = records.filter((record) => {
-    const haystack = `${record.propertyLabel || ""} ${record.captureType || ""} ${record.customer?.name || ""} ${record.job?.title || ""} ${record.job?.address || ""} ${record.createdByName || ""}`.toLowerCase();
-    const category = classifyEstimateMeasurement(`${record.captureType || ""} ${record.propertyLabel || ""}`);
-    return (!measurementSettings || measurementSettings.customerCategories.includes(category)) &&
-      (!query.trim() || haystack.includes(query.trim().toLowerCase()));
-  });
-  async function importMeasurement(record) {
-    setBusyId(record.id);
-    setError("");
-    const classification = `${record.captureType || ""} ${record.propertyLabel || ""}`.toLowerCase();
-    const kind = ["roof", "siding", "windows", "doors"].find((value) => classification.includes(value)) || "general";
-    const saved = await onUpdate({
-      measurementLink: {
-        kind,
-        title: record.propertyLabel || record.job?.title || "Imported measurement",
-        measurementId: record.id,
-        propertyLabel: record.propertyLabel || "",
-        captureType: record.captureType || "",
-        status: record.status || "",
-        importMode: "append",
-        category: classifyEstimateMeasurement(classification),
-        level,
-        location,
-      },
-    });
-    setBusyId("");
-    if (saved === false) {
-      setError("Unable to import that measurement.");
-      return;
-    }
-    setImportOpen(false);
-    setQuery("");
-    setLevel("");
-    setLocation("");
-  }
-  async function downloadPdf(measurementId) {
-    setExportingId(measurementId); setError("");
-    try {
-      const response = await fetch(`/api/dashboard/measurements/${encodeURIComponent(measurementId)}/exports`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "measurement_report" }) });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || "Unable to create the measurement PDF.");
-      window.open(payload.downloadURL, "_blank", "noopener,noreferrer");
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to create the measurement PDF."); }
-    finally { setExportingId(""); }
-  }
-  return (
-    <Panel title={`Measurements${imported.length ? ` (${imported.length})` : ""}`} icon={Ruler} action={<button type="button" onClick={() => { setImportOpen(true); setQuery(""); setError(""); }} className={`${button} border-[#D1B064] bg-[#FFF8E5] text-[#765513]`}><Plus className="h-4 w-4" />Import from Measure</button>}>
-      {loading ? (
-        <p className="py-10 text-center text-sm text-slate-500">Loading measurements…</p>
-      ) : imported.length ? (
-        <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200">
-          {imported.map(({ entry, record, measurementId }) => {
-            const title = record?.propertyLabel || record?.job?.title || entry.title || "Imported measurement";
-            const detail = [record?.captureType || entry.metadata?.captureType, record?.status || entry.status, record?.createdByName, entry.metadata?.level, entry.metadata?.location].filter(Boolean).join(" · ");
-            return <article key={entry.id} className="flex flex-col gap-3 bg-white px-4 py-3 sm:flex-row sm:items-center">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-[#9b7a2f]"><Ruler className="h-5 w-5" /></span>
-              <div className="min-w-0 flex-1"><h3 className="truncate font-semibold text-slate-950">{title}</h3><p className="mt-0.5 truncate text-xs text-slate-500">{detail || "Measure project"}</p></div>
-              <div className="flex shrink-0 gap-2"><a href={`/dashboard?tab=measure&measurement=${encodeURIComponent(measurementId)}`} className={`${button} border-slate-200 bg-white`}><ExternalLink className="h-4 w-4" />View</a><button type="button" onClick={() => downloadPdf(measurementId)} disabled={exportingId === measurementId} className={`${button} border-slate-200 bg-white disabled:opacity-50`}>{exportingId === measurementId ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}PDF</button></div>
-            </article>;
-          })}
-        </div>
-      ) : (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-5 py-10 text-center"><Ruler className="mx-auto h-7 w-7 text-slate-300" /><h3 className="mt-3 font-semibold text-slate-800">No measurements imported</h3><p className="mt-1 text-sm text-slate-500">Choose a project from Measure to attach it to this customer.</p><button type="button" onClick={() => setImportOpen(true)} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white"><Plus className="h-4 w-4" />Import measurement</button></div>
-      )}
-      {error && <p className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-      {importOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/55 p-4" role="dialog" aria-modal="true" aria-label="Import measurement">
-          <div className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <header className="flex items-start justify-between gap-4 border-b p-5">
-              <div><h3 className="text-xl font-bold text-slate-950">Import from Measure</h3><p className="mt-1 text-sm text-slate-500">Select a project to add it to this customer’s measurements.</p></div>
-              <button type="button" onClick={() => setImportOpen(false)} className="rounded-lg p-2 hover:bg-slate-100" aria-label="Close measurement selector"><X className="h-5 w-5" /></button>
-            </header>
-            <div className="border-b p-4"><label className="relative block"><Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} className={`${input} pl-9`} placeholder="Search property, customer, address, capture, or employee…" autoFocus /></label></div>
-            {measurementSettings && <div className="grid gap-2 px-4 pb-3 sm:grid-cols-2">
-              {[["Level", measurementSettings.levels, level, setLevel], ["Location", measurementSettings.locations, location, setLocation]].map(([label, values, value, change]) =>
-                values.length > 0 && <label key={label} className="text-sm">{label}
-                  <select className={input} value={value} onChange={(event) => change(event.target.value)}>
-                    <option value="">Unspecified</option>
-                    {values.map((name) => <option key={name}>{name}</option>)}
-                  </select>
-                </label>
-              )}
-            </div>}
-            <div className="min-h-0 flex-1 overflow-y-auto p-4">
-              {error && <p className="mb-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-              {selectable.length ? <div className="space-y-2">{selectable.map((record) => {
-                const isLinked = linkedIds.has(record.id);
-                return <article key={record.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="truncate font-bold text-slate-950">{record.propertyLabel || record.job?.title || "Untitled measurement"}</p><p className="mt-1 text-sm text-slate-500">{record.customer?.name || record.job?.address || "Unassigned"} · {record.captureType || "General"} · {record.status || "Unknown status"}</p><p className="mt-1 text-xs text-slate-400">{record.createdByName || "Unknown employee"}</p></div><div className="flex shrink-0 items-center gap-2"><a href={`/dashboard?tab=measure&measurement=${encodeURIComponent(record.id)}`} className={`${button} border-slate-200`} onClick={(event) => event.stopPropagation()}>View</a><button type="button" disabled={Boolean(busyId) || isLinked} onClick={() => importMeasurement(record)} className={`${button} border-[#D1B064] bg-[#FFF8E5] text-[#765513] disabled:opacity-50`}>{busyId === record.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}{isLinked ? "Imported" : "Import"}</button></div></article>;
-              })}</div> : <Empty icon={Ruler} title="No measurements found" text="Try another search or create a measurement in Measure first." />}
-            </div>
-            <footer className="flex justify-between gap-3 border-t p-4"><a href={`/dashboard?tab=measure&customerId=${customer.id}&customerName=${encodeURIComponent(customer.name)}&address=${encodeURIComponent(address(customer))}`} className={`${button} border-slate-200`}><Plus className="h-4 w-4" />Create in Measure</a><button type="button" onClick={() => setImportOpen(false)} className={`${button} border-slate-200`}>Cancel</button></footer>
-          </div>
-        </div>
-      )}
-    </Panel>
-  );
-}
 function HistoryTab({ customer }) {
   return (
     <Panel title="History and audit log" icon={History}>
       <div className="relative ml-2 border-l border-slate-200 pl-6">
-        <HistoryItem title="Customer job created" date={customer.createdAt} />
+        <HistoryItem title="Customer project created" date={customer.createdAt} />
         {customer.updatedAt && (
           <HistoryItem
             title="Customer record updated"
@@ -2702,7 +2399,7 @@ function HistoryTab({ customer }) {
           />
         )}
         <HistoryItem
-          title={`Status set to ${customer.status}`}
+          title={`Status set to ${projectStage(customer.status)}`}
           date={customer.updatedAt || customer.createdAt}
         />
       </div>
@@ -2710,16 +2407,6 @@ function HistoryTab({ customer }) {
   );
 }
 
-function ProductionHandoff({customer}){
-  const records=(customer.entries||[]).filter((entry)=>entry.type==="production_handoff"&&entry.metadata?.archived!==true);
-  return <Panel title="Production handoff" icon={ClipboardCheck}>
-    {!records.length?<div className="p-6 text-sm text-slate-500">No production handoff has been approved yet.</div>:<div className="grid gap-4 p-5">{records.map((entry)=>{
-      const deposit=entry.metadata?.deposit||{},handoff=entry.metadata?.handoff||{};
-      const confirmations=[["Scope",handoff.scopeConfirmed],["Selections",handoff.selectionsConfirmed],["Schedule",handoff.scheduleConfirmed],["Permit plan",handoff.permitPlanConfirmed]];
-      return <article key={entry.id} className="rounded-xl border border-slate-200 p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-bold text-slate-950">{entry.title||"Production handoff"}</h3><p className="mt-1 text-xs text-slate-500">Owner: {handoff.owner||entry.assignee||"Unassigned"}</p></div><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">{entry.status||"Recorded"}</span></div><div className="mt-4 grid gap-2 sm:grid-cols-2"><div className="rounded-lg bg-slate-50 p-3"><p className="text-[10px] font-bold uppercase text-slate-400">External deposit disposition</p><p className="mt-1 text-sm font-semibold capitalize">{String(deposit.status||"pending").replaceAll("_"," ")}</p>{deposit.amount!=null?<p className="text-xs text-slate-500">${Number(deposit.amount).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</p>:null}{deposit.reference?<p className="text-xs text-slate-500">Reference: {deposit.reference}</p>:null}</div><div className="rounded-lg bg-slate-50 p-3"><p className="text-[10px] font-bold uppercase text-slate-400">Next action</p><p className="mt-1 text-sm">{entry.metadata?.nextAction||"Not specified"}</p></div></div><div className="mt-3 flex flex-wrap gap-2">{confirmations.map(([label,confirmed])=><span key={label} className={`rounded-full px-2.5 py-1 text-xs font-bold ${confirmed?"bg-emerald-50 text-emerald-700":"bg-amber-50 text-amber-800"}`}>{label}: {confirmed?"confirmed":"not confirmed"}</span>)}</div>{handoff.nextAppointment?<p className="mt-3 text-sm text-slate-600">Next appointment: {handoff.nextAppointment}</p>:null}{handoff.notes?<p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{handoff.notes}</p>:null}<p className="mt-3 text-[11px] text-slate-400">This records an external payment attestation; it does not process or independently verify funds.</p></article>;
-    })}</div>}
-  </Panel>;
-}
 function HistoryItem({ title, date }) {
   return (
     <div className="relative pb-6">
@@ -2792,7 +2479,7 @@ function PresentationUploads({ customer }) {
           ))}
         </div>
       ) : (
-        <Empty icon={Presentation} title="No presentations uploaded" text="Upload the homeowner's PowerPoint, Keynote, OpenDocument, or PDF presentation." />
+        <Empty icon={Presentation} title="No presentations uploaded" text="Upload the Operator's PowerPoint, Keynote, OpenDocument, or PDF presentation." />
       )}
     </Panel>
   );
@@ -2891,7 +2578,7 @@ function TemplateManager({ customer }) {
     if (!title) return;
     const slideText = prompt(
       "Slide names, separated by commas",
-      "Welcome, Goals, Existing conditions, Options, Investment, Next steps",
+      "Welcome, Goals, Current user experience, Options, Investment, Next steps",
     );
     const slides = String(slideText || "")
       .split(",")
@@ -2948,7 +2635,7 @@ function TemplateManager({ customer }) {
           ))
         ) : (
           <p className="text-sm text-slate-500">
-            No custom templates. Add one for this homeowner workflow.
+            No custom templates. Add one for this Operator workflow.
           </p>
         )}
       </div>
@@ -2957,28 +2644,28 @@ function TemplateManager({ customer }) {
 }
 function Presentations({ customer }) {
   const templates = {
-    "Roofing consultation": [
+    "Software discovery": [
       "Welcome",
-      "Homeowner goals",
-      "Roof inspection",
-      "Material options",
-      "Warranty",
+      "Operator goals",
+      "Current systems",
+      "Architecture options",
+      "Support plan",
       "Investment",
       "Next steps",
     ],
-    "Window replacement": [
+    "Platform migration": [
       "Welcome",
       "Project goals",
-      "Existing windows",
-      "Product options",
-      "Energy performance",
+      "Existing platform",
+      "Migration plan",
+      "Testing and rollout",
       "Investment",
       "Next steps",
     ],
-    "Remodeling vision": [
+    "Product design": [
       "Welcome",
       "Vision",
-      "Existing conditions",
+      "Current user experience",
       "Design direction",
       "Scope",
       "Investment",
@@ -3193,7 +2880,7 @@ function Estimates({ customer, onUpdate }) {
         </button>}</div>
       </div>
       {settingsOpen?<div id="global-estimate-settings" role="region" aria-label="Global estimate settings" className="mt-4"><EstimateGlobalSettings/></div>:null}
-      {existing.length ? <div className="mt-4 flex flex-col gap-3 rounded-xl border border-[#E7D39D] bg-[#FFFBF0] p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-bold text-[#765513]">Choose one or more estimates</p><p className="mt-1 text-xs text-[#765513]">A separate homeowner Proposal will be generated for every selected estimate and saved in the Proposal section.</p></div><button type="button" onClick={generateProposals} disabled={!selectedEstimateIds.length || generatingProposals} className={`${button} shrink-0 border-[#D1B064] bg-[#D1B064] disabled:cursor-not-allowed disabled:opacity-50`}>{generatingProposals ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}{generatingProposals ? "Building proposals…" : `Generate Proposal${selectedEstimateIds.length === 1 ? "" : "s"}`}</button></div> : null}
+      {existing.length ? <div className="mt-4 flex flex-col gap-3 rounded-xl border border-[#E7D39D] bg-[#FFFBF0] p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-bold text-[#765513]">Choose one or more estimates</p><p className="mt-1 text-xs text-[#765513]">A separate Operator Proposal will be generated for every selected estimate and saved in the Proposal section.</p></div><button type="button" onClick={generateProposals} disabled={!selectedEstimateIds.length || generatingProposals} className={`${button} shrink-0 border-[#D1B064] bg-[#D1B064] disabled:cursor-not-allowed disabled:opacity-50`}>{generatingProposals ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}{generatingProposals ? "Building proposals…" : `Generate Proposal${selectedEstimateIds.length === 1 ? "" : "s"}`}</button></div> : null}
       {comparison.length >= 2 && comparison.length <= 3 && (
         <button type="button" className={`${button} mt-3`} onClick={() => setComparingEstimates(true)}>Compare prices</button>
       )}
@@ -3235,7 +2922,7 @@ function Estimates({ customer, onUpdate }) {
           <table className="min-w-[940px] w-full text-left text-sm"><thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-400"><tr><th className="px-4 py-3">Select</th><th className="px-4 py-3">Name</th><th className="px-4 py-3">Last updated</th><th className="px-4 py-3">Products</th><th className="px-4 py-3">Status</th>{showEstimateAmountColumn && <th className="px-4 py-3">Amount</th>}<th className="px-4 py-3">Actions</th></tr></thead><tbody className="divide-y">{existing.map(entry=><tr key={entry.id} className={selectedEstimateIds.includes(entry.id)?"bg-[#FFF8E5]":"hover:bg-slate-50"}><td className="px-4 py-4"><button type="button" onClick={()=>setSelectedEstimateIds(current=>current.includes(entry.id)?current.filter(id=>id!==entry.id):[...current,entry.id])} aria-label={`Select ${entry.title} for proposal`} aria-pressed={selectedEstimateIds.includes(entry.id)} className={`grid h-8 w-8 place-items-center rounded-lg border-2 ${selectedEstimateIds.includes(entry.id)?"border-[#A77A21] bg-[#D1B064] text-slate-950":"border-slate-300 bg-white text-transparent"}`}><Check className="h-4 w-4"/></button></td><td className="px-4 py-4"><button onClick={()=>setEditing(entry)} className="font-bold text-slate-950 hover:underline">{entry.title}</button><p className="mt-1 text-xs text-slate-400">#{entry.id}</p></td><td className="px-4 py-4 text-slate-600">{new Date(entry.metadata?.updatedAt||entry.updatedAt||entry.createdAt).toLocaleString()}</td><td className="px-4 py-4 font-bold">{entry.metadata?.lineItems?.length||0}</td><td className="px-4 py-4"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold">{entry.metadata?.status||"Draft"}</span></td>{showEstimateAmountColumn && <td className="px-4 py-4 font-black">{showEstimateAmount(entry) ? `$${Number(entry.metadata?.total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : null}</td>}<td className="px-4 py-4"><div className="flex flex-wrap gap-1"><button onClick={()=>setEditing(entry)} title="Edit estimate" className="rounded-lg border p-2"><Settings2 className="h-4 w-4"/></button><MenuDisclosure className="relative"><summary title="Download estimate PDF" aria-label={`Download ${entry.title} PDF`} className="flex cursor-pointer list-none items-center rounded-lg border p-2"><FileText className="h-4 w-4"/><ChevronDown className="ml-1 h-3 w-3"/></summary><AnimatedMenu className="absolute right-0 z-20 mt-1 w-40 rounded-lg border bg-white p-1 shadow-xl"><a href={`/api/dashboard/customers/${customer.id}/entries/${entry.id}/estimate-pdf?audience=customer`} className="block rounded px-3 py-2 text-xs font-semibold hover:bg-slate-50">Customer PDF</a><a href={`/api/dashboard/customers/${customer.id}/entries/${entry.id}/estimate-pdf?audience=sales`} className="block rounded px-3 py-2 text-xs font-semibold hover:bg-slate-50">Sales PDF</a></AnimatedMenu></MenuDisclosure>{!isGovernmentProject&&<button onClick={()=>setEditing({title:`${entry.title} (copy)`,metadata:{...entry.metadata,sourceEstimateId:entry.id},duplicate:true})} title="Duplicate" className="rounded-lg border p-2"><Copy className="h-4 w-4"/></button>}<button onClick={()=>download(entry,"lines")} title="Line items CSV" className="rounded-lg border p-2"><Download className="h-4 w-4"/></button><button onClick={()=>download(entry,"financial")} title="Financial CSV" className="rounded-lg border p-2"><ClipboardCheck className="h-4 w-4"/></button><button onClick={()=>{setProposalError("");setPendingRemove(entry);}} title="Delete estimate" className="rounded-lg border border-red-200 p-2 text-red-600"><Trash2 className="h-4 w-4"/></button></div></td></tr>)}</tbody></table>
         ) : (
           <p className="p-8 text-center text-sm text-slate-500">
-            No estimates saved for this job.
+            No estimates saved for this project.
           </p>
         )}</AnimatePresence>}
       </div>
@@ -3305,7 +2992,7 @@ export function EstimateEditor({ customer, entry, onClose, onSaved, onDocumentAt
   const pricingVisibility = estimateSettings?.pricingVisibility ?? entry.metadata?.pricingVisibility;
   const showDetail = showsEstimateField(pricingVisibility, "detailedPricing", "edit");
   const showUnitPrice = showsEstimateField(pricingVisibility, "unitPrice", "edit");
-  const showMeasurements = showsEstimateField(pricingVisibility, "measurements", "edit");
+  const showQuantities = showsEstimateField(pricingVisibility, "measurements", "edit");
   const showOptionTotal = showsEstimateField(pricingVisibility, "optionTotal", "edit");
   const showTotalSection = showsEstimateField(pricingVisibility, "totalSection", "edit");
   const showLineItemPricing = showsEstimateField(pricingVisibility, "lineItemPricing", "edit");
@@ -3368,36 +3055,9 @@ export function EstimateEditor({ customer, entry, onClose, onSaved, onDocumentAt
     setShowLinePrice(false);
     setLineEditorOpen(true);
   }
-  function beginLineItem(){setMeasurementItems([]);setLineDraft(null);setLineDraftError("");setCatalogQuery("");setCatalogCategory("");setCatalogSubcategory("");setCatalogSubcategories([]);setCatalogOffset(0);setCatalog([]);setConfiguring(null);setCatalogOpen(true);}
+  function beginLineItem(){setLineDraft(null);setLineDraftError("");setCatalogQuery("");setCatalogCategory("");setCatalogSubcategory("");setCatalogSubcategories([]);setCatalogOffset(0);setCatalog([]);setConfiguring(null);setCatalogOpen(true);}
   function beginCustomLine(){setLineDraft({id:crypto.randomUUID(),catalogProductId:null,category:"Custom",subcategory:"",productName:"Custom line item",description:"",details:"",quantity:1,unit:"ea",unitCost:0,unitPrice:0,taxable:false,group:"Included",optional:false,configuration:[],files:[],custom:true});setLineDraftError("");setShowLinePrice(true);setCatalogOpen(false);setLineEditorOpen(true);}
-  const measurementLinks = (customer.entries || []).filter((item) =>
-    item.type === "measurement_link" && item.metadata?.measurementId && (
-      !estimateSettings?.measurements ||
-      estimateSettings.measurements.estimateCategories.includes(item.metadata.category || classifyEstimateMeasurement(item.kind))
-    )
-  );
-  const [measurementItems, setMeasurementItems] = useState([]);
-  const [measurementBusy, setMeasurementBusy] = useState(false);
-  async function loadLineMeasurements(id) {
-    setMeasurementItems([]);
-    if (!id) return;
-    setMeasurementBusy(true);
-    setLineDraftError("");
-    try {
-      const response = await fetch(`/api/dashboard/measurements/${encodeURIComponent(id)}`, { cache: "no-store" });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Unable to read the measurements.");
-      setMeasurementItems((payload.record?.items ?? []).filter((item) =>
-        item.unit && Number.isFinite(Number(item.value)) && Number(item.value) > 0
-      ).map((item) => ({ ...item, measurementId: id })));
-    } catch (error) {
-      setLineDraftError(error.message);
-    } finally {
-      setMeasurementBusy(false);
-    }
-  }
-
-  function saveLineDraft(){const name=String(lineDraft?.description||"").trim();if(!lineDraft?.catalogProductId&&!lineDraft?.custom)return setLineDraftError("Choose a concrete Catalog product or switch to a custom item.");if(!name)return setLineDraftError("Enter a line item name.");if(!Number.isFinite(Number(lineDraft.quantity))||Number(lineDraft.quantity)<=0)return setLineDraftError("Quantity must be greater than zero.");if(!String(lineDraft.unit||"").trim())return setLineDraftError("Choose a unit.");if(!Number.isFinite(Number(lineDraft.unitPrice))||Number(lineDraft.unitPrice)<0)return setLineDraftError("Unit price must be zero or greater.");setLines(current=>[...current,{...lineDraft,description:name,details:String(lineDraft.details||"").trim(),quantity:Number(lineDraft.quantity),unitCost:Number(lineDraft.unitCost||0),unitPrice:Number(lineDraft.unitPrice||0)}]);setLineEditorOpen(false);setLineDraft(null);}
+  function saveLineDraft(){const name=String(lineDraft?.description||"").trim();if(!lineDraft?.catalogProductId&&!lineDraft?.custom)return setLineDraftError("Choose a catalog item or switch to a custom item.");if(!name)return setLineDraftError("Enter a line item name.");if(!Number.isFinite(Number(lineDraft.quantity))||Number(lineDraft.quantity)<=0)return setLineDraftError("Quantity must be greater than zero.");if(!String(lineDraft.unit||"").trim())return setLineDraftError("Choose a unit.");if(!Number.isFinite(Number(lineDraft.unitPrice))||Number(lineDraft.unitPrice)<0)return setLineDraftError("Unit price must be zero or greater.");setLines(current=>[...current,{...lineDraft,description:name,details:String(lineDraft.details||"").trim(),quantity:Number(lineDraft.quantity),unitCost:Number(lineDraft.unitCost||0),unitPrice:Number(lineDraft.unitPrice||0)}]);setLineEditorOpen(false);setLineDraft(null);}
   async function uploadLineFiles(event){const files=[...event.target.files];setUploadingEstimateFile(true);setLineDraftError("");try{for(const file of files){const uploaded=await customerR2Upload(file,{customerId:customer.id,kind:"proposal",metadata:{customerSection:"Estimates",source:"estimate_line_attachment"}});const attachment={id:uploaded.id,name:uploaded.name||uploaded.title,mimeType:uploaded.mimeType||"",sizeBytes:uploaded.sizeBytes||0};setAvailableFiles(current=>[uploaded,...current]);setLineDraft(current=>({...current,files:[...(current?.files||[]),attachment]}));}}catch(error){setLineDraftError(error.message||"Unable to upload line item file.");}finally{setUploadingEstimateFile(false);event.target.value="";}}
   const chooseCatalogProduct=async product=>{if(!product.metadata?.isConfigurable&&!product.metadata?.optionGroupCount)return addCatalogItem(product);setCatalogLoading(true);setEditorError("");try{const response=await fetch(`/api/dashboard/catalog/${product.id}`,{cache:"no-store"}),payload=await response.json();if(!response.ok)throw new Error(payload.error);if(payload.item.metadata?.optionGroups?.length)setConfiguring(payload.item);else addCatalogItem(payload.item);}catch(error){setEditorError(error.message||"Unable to load product configuration.");}finally{setCatalogLoading(false)}};
   function addPresetItems(preset, replace) {
@@ -3442,7 +3102,7 @@ export function EstimateEditor({ customer, entry, onClose, onSaved, onDocumentAt
   }
   function toggleEstimateFile(file){setEstimateFiles(current=>current.some(item=>item.id===file.id)?current.filter(item=>item.id!==file.id):[...current,{id:file.id,name:file.name||file.title,mimeType:file.mimeType||"",sizeBytes:file.sizeBytes||0}]);}
   async function uploadEstimateFiles(event){const files=[...event.target.files];setUploadingEstimateFile(true);setEditorError("");try{for(const file of files){const uploaded=await customerR2Upload(file,{customerId:customer.id,kind:"proposal",metadata:{customerSection:"Estimates",source:"estimate_attachment"}});setAvailableFiles(current=>[uploaded,...current]);setEstimateFiles(current=>[...current,{id:uploaded.id,name:uploaded.name||uploaded.title,mimeType:uploaded.mimeType||"",sizeBytes:uploaded.sizeBytes||0}]);}}catch(error){setEditorError(error.message||"Unable to upload estimate file.");}finally{setUploadingEstimateFile(false);event.target.value="";}}
-  async function saveAsPreset(){if(!presetName.trim())return;setSavingPreset(true);setEditorError("");try{const response=await fetch("/api/dashboard/catalog/presets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:presetName.trim(),description:`Created from ${title}`,category:customer.jobType||"",items:lines})}),payload=await response.json();if(!response.ok)throw new Error(payload.error||"Unable to save preset.");setPresets(current=>[...current,payload.item]);setPresetId(payload.item.id);setPresetDialogOpen(false);}catch(error){setEditorError(error.message||"Unable to save preset.");}finally{setSavingPreset(false);}}
+  async function saveAsPreset(){if(!presetName.trim())return;setSavingPreset(true);setEditorError("");try{const response=await fetch("/api/dashboard/catalog/presets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:presetName.trim(),description:`Created from ${title}`,category:"",items:lines})}),payload=await response.json();if(!response.ok)throw new Error(payload.error||"Unable to save preset.");setPresets(current=>[...current,payload.item]);setPresetId(payload.item.id);setPresetDialogOpen(false);}catch(error){setEditorError(error.message||"Unable to save preset.");}finally{setSavingPreset(false);}}
   const updateLine = (index, field, value) =>
     setLines((current) =>
       current.map((line, lineIndex) =>
@@ -3579,8 +3239,8 @@ export function EstimateEditor({ customer, entry, onClose, onSaved, onDocumentAt
               <tr>
                 <th className="p-2">Group</th>
                 <th className="p-2">Product / description</th>
-                {showMeasurements && <th className="p-2">Qty</th>}
-                {showMeasurements && <th className="p-2">Unit</th>}
+                {showQuantities && <th className="p-2">Qty</th>}
+                {showQuantities && <th className="p-2">Unit</th>}
                 {taxRates.taxBasis !== "none" && <th className="p-2">Sales tax</th>}
                 <th className="p-2">Unit cost</th>
                 {showUnitPrice && <th className="p-2">Unit price</th>}
@@ -3594,11 +3254,11 @@ export function EstimateEditor({ customer, entry, onClose, onSaved, onDocumentAt
                   key={line.id || index}
                   className="border-t border-slate-200"
                 >
-                  <td className="p-2"><SuggestedInput options={["Included","Options","Allowance","Change order","Labor","Materials","Permits"]} className={input} value={line.group||"Included"} onChange={event=>updateLine(index,"group",event.target.value)}/></td>
+                  <td className="p-2"><SuggestedInput options={["Included","Options","Development","Design","Infrastructure","Licenses","Hardware","Support"]} className={input} value={line.group||"Included"} onChange={event=>updateLine(index,"group",event.target.value)}/></td>
                   <td className="p-2">
-                    <div className="flex items-start gap-2">{line.catalogProductId&&<ProductThumbnail product={{id:line.catalogProductId,imageUrl:line.imageUrl,updatedAt:line.imageUpdatedAt}} className="h-11 w-11"/>}<div className="min-w-0 flex-1"><input className={input} value={line.description || ""} placeholder="Product or service" onChange={(event) => updateLine(index, "description", event.target.value)}/>{line.verificationStatus==="Needs verification" && <p className="text-xs font-semibold text-amber-800">⚠ Verify product, options, and price</p>}<textarea className="mt-1 min-h-14 w-full rounded-lg border px-2 py-1 text-xs" value={line.details||""} placeholder="Scope, specifications, exclusions, or homeowner selections" onChange={event=>updateLine(index,"details",event.target.value)}/></div></div>
+                    <div className="flex items-start gap-2">{line.catalogProductId&&<ProductThumbnail product={{id:line.catalogProductId,imageUrl:line.imageUrl,updatedAt:line.imageUpdatedAt}} className="h-11 w-11"/>}<div className="min-w-0 flex-1"><input className={input} value={line.description || ""} placeholder="Product or service" onChange={(event) => updateLine(index, "description", event.target.value)}/>{line.verificationStatus==="Needs verification" && <p className="text-xs font-semibold text-amber-800">⚠ Verify product, options, and price</p>}<textarea className="mt-1 min-h-14 w-full rounded-lg border px-2 py-1 text-xs" value={line.details||""} placeholder="Scope, specifications, exclusions, or Operator selections" onChange={event=>updateLine(index,"details",event.target.value)}/></div></div>
                   </td>
-                  {showMeasurements && <>
+                  {showQuantities && <>
                   <td className="p-2">
                     <input
                       className={input}
@@ -3631,7 +3291,7 @@ export function EstimateEditor({ customer, entry, onClose, onSaved, onDocumentAt
                         className={input} value={line.lineType === "labor" ? "labor" : "product"}
                         onChange={(event) => updateLine(index, "lineType", event.target.value)}>
                         <option value="product">Product</option>
-                        <option value="labor">Labor</option>
+                        <option value="labor">Time</option>
                       </select>
                       <label className="flex items-center gap-1 text-xs">
                         <input type="checkbox" checked={line.taxable !== false}
@@ -3801,36 +3461,9 @@ export function EstimateEditor({ customer, entry, onClose, onSaved, onDocumentAt
           </WorkWindow>
         )}
         {presetDialogOpen?<Modal onClose={savingPreset?()=>{}:()=>setPresetDialogOpen(false)}><form className="p-6" onSubmit={event=>{event.preventDefault();saveAsPreset();}}><p className="text-xs font-bold uppercase tracking-[.16em] text-[#A77A21]">Estimate template</p><h2 className="mt-2 text-xl font-semibold text-slate-950">Save as preset</h2><p className="mt-2 text-sm text-slate-600">Give this reusable estimate configuration a clear name.</p><label className="mt-5 block text-xs font-bold text-slate-500">Preset name<input autoFocus value={presetName} onChange={event=>setPresetName(event.target.value)} className={`${input} mt-1`} /></label>{editorError?<p role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{editorError}</p>:null}<div className="mt-6 flex justify-end gap-3"><button type="button" disabled={savingPreset} onClick={()=>setPresetDialogOpen(false)} className={`${button} border-slate-300 bg-white`}>Cancel</button><button disabled={savingPreset||!presetName.trim()} className={`${button} border-[#D1B064] bg-[#D1B064] disabled:opacity-50`}>{savingPreset?<Loader2 className="h-4 w-4 animate-spin"/>:null}{savingPreset?"Saving…":"Save preset"}</button></div></form></Modal>:null}
-        {lineEditorOpen&&lineDraft?<div className="fixed inset-0 z-[65] overflow-y-auto bg-slate-950/60 p-4 sm:p-7" onMouseDown={()=>{setLineEditorOpen(false);setLineDraft(null)}}><section aria-label="Add Line Item" className="mx-auto w-full max-w-6xl rounded-2xl bg-white shadow-2xl" onMouseDown={event=>event.stopPropagation()}><header className="flex items-start justify-between border-b px-5 py-4 sm:px-7"><div><h2 className="text-xl font-black text-slate-950">Add Line Item</h2><p className="mt-1 text-xs text-slate-500">The estimate is unchanged until you save this complete item.</p></div><button type="button" aria-label="Close line item" onClick={()=>{setLineEditorOpen(false);setLineDraft(null)}} className="rounded-lg p-2 hover:bg-slate-100"><X className="h-5 w-5"/></button></header><div className="space-y-5 p-5 sm:p-7">{lineDraftError?<p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700">{lineDraftError}</p>:null}<label className="block text-sm font-bold text-slate-700">Product Name<button type="button" onClick={()=>{setLineEditorOpen(false);beginLineItem()}} className="mt-2 flex h-12 w-full items-center justify-between rounded-lg border border-slate-300 bg-white px-4 text-left text-sm font-semibold hover:border-[#D1B064]"><span className="min-w-0 truncate">{lineDraft.catalogProductId?`${lineDraft.category}${lineDraft.subcategory?` / ${lineDraft.subcategory}`:""} / ${lineDraft.productName}`:"Custom line item"}</span><ChevronDown className="h-4 w-4 shrink-0 text-slate-500"/></button></label><label className="block text-sm font-bold text-slate-700">Name<input autoFocus={lineDraft.custom} value={lineDraft.description||""} onChange={event=>setLineDraft(current=>({...current,description:event.target.value}))} placeholder="Enter line item name" className={`${input} mt-2 h-12`}/></label><label className="block text-sm font-bold text-slate-700">Description<textarea value={lineDraft.details||""} onChange={event=>setLineDraft(current=>({...current,details:event.target.value}))} placeholder="Enter line item description" className="mt-2 min-h-28 w-full rounded-lg border border-slate-300 p-3 text-sm"/></label><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-bold text-slate-700">Quantity<input type="number" min="0.01" step="0.01" value={lineDraft.quantity} onChange={event=>setLineDraft(current=>({...current,quantity:event.target.value}))} className={`${input} mt-2 h-12`}/></label><label className="block text-sm font-bold text-slate-700">Unit<SiteSelect value={lineDraft.unit||"each"} onChange={event=>setLineDraft(current=>({...current,unit:event.target.value}))} className={`${input} mt-2 h-12 bg-white`}><option value="ea">ea</option><option value="square">square</option><option value="sq ft">sq ft</option><option value="linear ft">linear ft</option><option value="hour">hour</option><option value="day">day</option><option value="allowance">allowance</option><option value="lot">lot</option>{!["ea","square","sq ft","linear ft","hour","day","allowance","lot"].includes(lineDraft.unit)?<option value={lineDraft.unit}>{lineDraft.unit}</option>:null}</SiteSelect></label></div>{measurementLinks.length > 0 && <div className="grid gap-2 sm:grid-cols-2">
-          <label className="text-sm">Linked measurement
-            <select className={input} defaultValue="" disabled={measurementBusy} onChange={(event) => loadLineMeasurements(event.target.value)}>
-              <option value="">Choose a project</option>
-              {measurementLinks.map((link) => <option key={link.id} value={link.metadata.measurementId}>{link.title}</option>)}
-            </select>
-          </label>
-          <label className="text-sm">Use measurement quantity
-            <select className={input} value={lineDraft.measurementSource?.itemId ?? ""} disabled={measurementBusy || !measurementItems.length}
-              onChange={(event) => {
-                const item = measurementItems.find((candidate) => candidate.id === event.target.value);
-                if (!item) return;
-                const quantity = measurementQuantityForLine(item, lineDraft, estimateSettings?.measurements?.units);
-                if (!quantity) {
-                  setLineDraftError("Choose a measurement compatible with this catalog item’s pricing unit.");
-                  return;
-                }
-                setLineDraftError("");
-                setLineDraft((current) => ({ ...current, ...quantity, measurementSource: { measurementId: item.measurementId, itemId: item.id, label: item.label } }));
-              }}>
-              <option value="">{measurementBusy ? "Loading…" : "Choose a quantity"}</option>
-              {measurementItems.map((item) => {
-                const shown = estimateMeasurementQuantity(item, estimateSettings?.measurements?.units);
-                return <option key={item.id} value={item.id}>{item.label} ({shown.quantity} {shown.unit})</option>;
-              })}
-            </select>
-          </label>
-        </div>}{showLineItemPricing && <button type="button" onClick={()=>setShowLinePrice(current=>!current)} className="text-sm font-bold text-blue-600 underline">{showLinePrice?"Hide Product Price":"Show Product Price"}</button>}{showLineItemPricing&&showLinePrice?<div className="grid gap-4 rounded-xl border bg-slate-50 p-4 sm:grid-cols-2"><label className="text-sm font-bold text-slate-700">Unit Price<input type="number" min="0" step="0.01" value={lineDraft.unitPrice} readOnly={Boolean(lineDraft.priceMarkup)} onChange={event=>setLineDraft(current=>({...current,unitPrice:event.target.value}))} className={`${input} mt-2 bg-white`}/></label><label className="text-sm font-bold text-slate-700">Internal Unit Cost<input type="number" min="0" step="0.01" value={lineDraft.unitCost} onChange={event=>setLineDraft(current=>({...current,unitCost:event.target.value}))} className={`${input} mt-2 bg-white`}/></label></div>:null}<div className="space-y-3 border-t pt-4 text-sm"><div className="flex items-center justify-between"><span>Unit Price</span><b className="text-xl">${Number(lineDraft.unitPrice||0).toFixed(2)}</b></div><div className="flex items-center justify-between"><span>Total Price</span><b className="text-xl">${(Number(lineDraft.quantity||0)*Number(lineDraft.unitPrice||0)).toFixed(2)}</b></div></div><section><div className="flex items-center justify-between border-b"><h3 className="border-b-2 border-slate-700 px-4 py-3 text-sm font-black">Files</h3><label className="mb-2 inline-flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2 text-sm font-bold"><Plus className="h-4 w-4"/>{uploadingEstimateFile?"Uploading…":"Upload File"}<input type="file" multiple className="hidden" disabled={uploadingEstimateFile} onChange={uploadLineFiles}/></label></div><div className="mt-3 overflow-hidden rounded-xl border"><div className="grid grid-cols-[1fr_180px_100px] bg-white px-5 py-4 text-xs font-bold text-slate-600"><span>Name</span><span>Created</span><span>Display</span></div>{lineDraft.files?.length?<div className="divide-y">{lineDraft.files.map(file=><div key={file.id} className="grid grid-cols-[1fr_180px_100px] items-center px-5 py-4 text-sm"><span className="truncate">{file.name}</span><span className="text-slate-500">Just now</span><button type="button" onClick={()=>setLineDraft(current=>({...current,files:current.files.filter(item=>item.id!==file.id)}))} className="text-left text-rose-600">Remove</button></div>)}</div>:<p className="border-t py-8 text-center text-sm text-slate-500">No files added. Let&apos;s add one.</p>}</div></section></div><footer className="sticky bottom-0 flex justify-end gap-3 border-t bg-white px-5 py-4 sm:px-7"><button type="button" onClick={()=>{setLineEditorOpen(false);setLineDraft(null)}} className="rounded-lg border px-5 py-3 text-sm font-bold">Cancel</button><button type="button" onClick={saveLineDraft} disabled={!String(lineDraft.description||"").trim()||Number(lineDraft.quantity)<=0} className="rounded-lg bg-[#D1B064] px-5 py-3 text-sm font-bold disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400">Save Line Item</button></footer></section></div>:null}
+        {lineEditorOpen&&lineDraft?<div className="fixed inset-0 z-[65] overflow-y-auto bg-slate-950/60 p-4 sm:p-7" onMouseDown={()=>{setLineEditorOpen(false);setLineDraft(null)}}><section aria-label="Add Line Item" className="mx-auto w-full max-w-6xl rounded-2xl bg-white shadow-2xl" onMouseDown={event=>event.stopPropagation()}><header className="flex items-start justify-between border-b px-5 py-4 sm:px-7"><div><h2 className="text-xl font-black text-slate-950">Add Line Item</h2><p className="mt-1 text-xs text-slate-500">The estimate is unchanged until you save this complete item.</p></div><button type="button" aria-label="Close line item" onClick={()=>{setLineEditorOpen(false);setLineDraft(null)}} className="rounded-lg p-2 hover:bg-slate-100"><X className="h-5 w-5"/></button></header><div className="space-y-5 p-5 sm:p-7">{lineDraftError?<p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700">{lineDraftError}</p>:null}<label className="block text-sm font-bold text-slate-700">Product Name<button type="button" onClick={()=>{setLineEditorOpen(false);beginLineItem()}} className="mt-2 flex h-12 w-full items-center justify-between rounded-lg border border-slate-300 bg-white px-4 text-left text-sm font-semibold hover:border-[#D1B064]"><span className="min-w-0 truncate">{lineDraft.catalogProductId?`${lineDraft.category}${lineDraft.subcategory?` / ${lineDraft.subcategory}`:""} / ${lineDraft.productName}`:"Custom line item"}</span><ChevronDown className="h-4 w-4 shrink-0 text-slate-500"/></button></label><label className="block text-sm font-bold text-slate-700">Name<input autoFocus={lineDraft.custom} value={lineDraft.description||""} onChange={event=>setLineDraft(current=>({...current,description:event.target.value}))} placeholder="Enter line item name" className={`${input} mt-2 h-12`}/></label><label className="block text-sm font-bold text-slate-700">Description<textarea value={lineDraft.details||""} onChange={event=>setLineDraft(current=>({...current,details:event.target.value}))} placeholder="Enter line item description" className="mt-2 min-h-28 w-full rounded-lg border border-slate-300 p-3 text-sm"/></label><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-bold text-slate-700">Quantity<input type="number" min="0.01" step="0.01" value={lineDraft.quantity} onChange={event=>setLineDraft(current=>({...current,quantity:event.target.value}))} className={`${input} mt-2 h-12`}/></label><label className="block text-sm font-bold text-slate-700">Unit<SiteSelect value={lineDraft.unit||"each"} onChange={event=>setLineDraft(current=>({...current,unit:event.target.value}))} className={`${input} mt-2 h-12 bg-white`}><option value="ea">ea</option><option value="hour">hour</option><option value="day">day</option><option value="month">month</option><option value="year">year</option><option value="seat">seat</option><option value="license">license</option><option value="device">device</option><option value="project">project</option>{!["ea","hour","day","month","year","seat","license","device","project"].includes(lineDraft.unit)?<option value={lineDraft.unit}>{lineDraft.unit}</option>:null}</SiteSelect></label></div>{showLineItemPricing && <button type="button" onClick={()=>setShowLinePrice(current=>!current)} className="text-sm font-bold text-blue-600 underline">{showLinePrice?"Hide Product Price":"Show Product Price"}</button>}{showLineItemPricing&&showLinePrice?<div className="grid gap-4 rounded-xl border bg-slate-50 p-4 sm:grid-cols-2"><label className="text-sm font-bold text-slate-700">Unit Price<input type="number" min="0" step="0.01" value={lineDraft.unitPrice} readOnly={Boolean(lineDraft.priceMarkup)} onChange={event=>setLineDraft(current=>({...current,unitPrice:event.target.value}))} className={`${input} mt-2 bg-white`}/></label><label className="text-sm font-bold text-slate-700">Internal Unit Cost<input type="number" min="0" step="0.01" value={lineDraft.unitCost} onChange={event=>setLineDraft(current=>({...current,unitCost:event.target.value}))} className={`${input} mt-2 bg-white`}/></label></div>:null}<div className="space-y-3 border-t pt-4 text-sm"><div className="flex items-center justify-between"><span>Unit Price</span><b className="text-xl">${Number(lineDraft.unitPrice||0).toFixed(2)}</b></div><div className="flex items-center justify-between"><span>Total Price</span><b className="text-xl">${(Number(lineDraft.quantity||0)*Number(lineDraft.unitPrice||0)).toFixed(2)}</b></div></div><section><div className="flex items-center justify-between border-b"><h3 className="border-b-2 border-slate-700 px-4 py-3 text-sm font-black">Files</h3><label className="mb-2 inline-flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2 text-sm font-bold"><Plus className="h-4 w-4"/>{uploadingEstimateFile?"Uploading…":"Upload File"}<input type="file" multiple className="hidden" disabled={uploadingEstimateFile} onChange={uploadLineFiles}/></label></div><div className="mt-3 overflow-hidden rounded-xl border"><div className="grid grid-cols-[1fr_180px_100px] bg-white px-5 py-4 text-xs font-bold text-slate-600"><span>Name</span><span>Created</span><span>Display</span></div>{lineDraft.files?.length?<div className="divide-y">{lineDraft.files.map(file=><div key={file.id} className="grid grid-cols-[1fr_180px_100px] items-center px-5 py-4 text-sm"><span className="truncate">{file.name}</span><span className="text-slate-500">Just now</span><button type="button" onClick={()=>setLineDraft(current=>({...current,files:current.files.filter(item=>item.id!==file.id)}))} className="text-left text-rose-600">Remove</button></div>)}</div>:<p className="border-t py-8 text-center text-sm text-slate-500">No files added. Let&apos;s add one.</p>}</div></section></div><footer className="sticky bottom-0 flex justify-end gap-3 border-t bg-white px-5 py-4 sm:px-7"><button type="button" onClick={()=>{setLineEditorOpen(false);setLineDraft(null)}} className="rounded-lg border px-5 py-3 text-sm font-bold">Cancel</button><button type="button" onClick={saveLineDraft} disabled={!String(lineDraft.description||"").trim()||Number(lineDraft.quantity)<=0} className="rounded-lg bg-[#D1B064] px-5 py-3 text-sm font-bold disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400">Save Line Item</button></footer></section></div>:null}
         {catalogOpen&&!configuring&&!catalogQuery&&!catalogSubcategory?<CatalogClickJourney categories={catalogCategories} category={catalogCategory} subcategories={catalogSubcategories} onCategory={changeCatalogCategory} onSubcategory={changeCatalogSubcategory} onCustom={beginCustomLine} onClose={()=>setCatalogOpen(false)}/>:null}
-        {catalogOpen&&<div className="fixed inset-0 z-[60] grid place-items-center bg-slate-950/60 p-4" onMouseDown={()=>{setCatalogOpen(false);setConfiguring(null)}}><div className="max-h-[88vh] w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-2xl" onMouseDown={event=>event.stopPropagation()}>{configuring?<ProductConfigurator product={configuring} pricingSettings={estimateSettings} onBack={()=>setConfiguring(null)} onAdd={configuration=>addCatalogItem(configuring,configuration)} onClose={()=>{setCatalogOpen(false);setConfiguring(null)}}/>:<><header className="flex items-start justify-between border-b p-5"><div><p className="text-xs font-black uppercase tracking-widest text-[#9b7a2f]">Full estimator catalog</p><h3 className="mt-1 text-xl font-black">Choose a product, service, permit, or allowance</h3></div><button onClick={()=>setCatalogOpen(false)} className="rounded-lg p-2 hover:bg-slate-100"><X/></button></header><div className="grid gap-3 border-b p-4 md:grid-cols-[1fr_200px_200px]"><label className="relative"><Search className="absolute left-3 top-3 h-4 w-4 text-slate-400"/><input autoFocus value={catalogQuery} onChange={event=>changeCatalogQuery(event.target.value)} placeholder="Search products…" className="h-10 w-full rounded-lg border pl-9 pr-3 text-sm"/></label><SiteSelect aria-label="Catalog category" value={catalogCategory} onChange={event=>changeCatalogCategory(event.target.value)} className="h-10 rounded-lg border bg-white px-3 text-sm"><option value="">1. Choose category</option>{catalogCategories.map(value=><option key={value.category} value={value.category}>{value.category} ({value.count})</option>)}</SiteSelect><SiteSelect aria-label="Catalog subcategory" disabled={!catalogCategory} value={catalogSubcategory} onChange={event=>changeCatalogSubcategory(event.target.value)} className="h-10 rounded-lg border bg-white px-3 text-sm disabled:bg-slate-100"><option value="">2. Choose subcategory</option>{catalogSubcategories.map(value=><option key={value.subcategory} value={value.filterValue||value.subcategory}>{value.subcategory} ({value.count})</option>)}</SiteSelect></div><div className="max-h-[60vh] overflow-auto p-3">{!visibleCatalog.length&&catalogLoading?<div className="grid h-48 place-items-center"><Loader2 className="animate-spin text-[#9b7a2f]"/></div>:visibleCatalog.length?<>{visibleCatalog.map(product=><button key={product.id} onClick={()=>chooseCatalogProduct(product)} className="flex w-full items-center justify-between gap-4 rounded-xl border-b p-4 text-left hover:bg-[#fbf8ef]"><div className="flex min-w-0 items-center gap-3"><ProductThumbnail product={product}/><div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-wide text-[#9b7a2f]">{product.category}{product.subcategory?` / ${product.subcategory}`:""}</p><p className="mt-1 font-bold">{product.name}</p><p className="mt-1 truncate text-xs text-slate-500">{product.metadata?.supplierName ? [product.metadata.supplierName,product.sku].filter(Boolean).join(" · ") : product.description||product.manufacturer||product.sku||"Catalog item"}</p></div></div><div className="shrink-0 text-right"><p className={`font-black ${product.unitPrice>0?"":"text-amber-700"}`}>{product.unitPrice>0?`${product.metadata?.optionGroupCount?"From ":""}$${Number(product.unitPrice).toFixed(2)}`:"Price not set"}</p><p className="text-xs text-slate-500">{product.metadata?.optionGroupCount?`${product.metadata.optionGroupCount} choices · `:""}per {product.unit}</p></div></button>)}{catalogTotal>visibleCatalog.length&&<div className="p-3 text-center"><button disabled={catalogLoading} onClick={()=>setCatalogOffset(current=>current+40)} className="rounded-lg border bg-white px-4 py-2 text-xs font-bold disabled:opacity-50">{catalogLoading?"Loading 40 more…":`Load 40 more (${visibleCatalog.length} of ${catalogTotal})`}</button></div>}</>:<p className="p-10 text-center text-sm text-slate-500">{catalogCategory&&!catalogSubcategory?"Choose a subcategory to narrow the catalog, or search by name.":"No matching catalog items."}</p>}</div></>}</div></div>}
+        {catalogOpen&&<div className="fixed inset-0 z-[60] grid place-items-center bg-slate-950/60 p-4" onMouseDown={()=>{setCatalogOpen(false);setConfiguring(null)}}><div className="max-h-[88vh] w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-2xl" onMouseDown={event=>event.stopPropagation()}>{configuring?<ProductConfigurator product={configuring} pricingSettings={estimateSettings} onBack={()=>setConfiguring(null)} onAdd={configuration=>addCatalogItem(configuring,configuration)} onClose={()=>{setCatalogOpen(false);setConfiguring(null)}}/>:<><header className="flex items-start justify-between border-b p-5"><div><p className="text-xs font-black uppercase tracking-widest text-[#9b7a2f]">Full estimator catalog</p><h3 className="mt-1 text-xl font-black">Choose a catalog item</h3></div><button onClick={()=>setCatalogOpen(false)} className="rounded-lg p-2 hover:bg-slate-100"><X/></button></header><div className="grid gap-3 border-b p-4 md:grid-cols-[1fr_200px_200px]"><label className="relative"><Search className="absolute left-3 top-3 h-4 w-4 text-slate-400"/><input autoFocus value={catalogQuery} onChange={event=>changeCatalogQuery(event.target.value)} placeholder="Search products…" className="h-10 w-full rounded-lg border pl-9 pr-3 text-sm"/></label><SiteSelect aria-label="Catalog category" value={catalogCategory} onChange={event=>changeCatalogCategory(event.target.value)} className="h-10 rounded-lg border bg-white px-3 text-sm"><option value="">1. Choose category</option>{catalogCategories.map(value=><option key={value.category} value={value.category}>{value.category} ({value.count})</option>)}</SiteSelect><SiteSelect aria-label="Catalog subcategory" disabled={!catalogCategory} value={catalogSubcategory} onChange={event=>changeCatalogSubcategory(event.target.value)} className="h-10 rounded-lg border bg-white px-3 text-sm disabled:bg-slate-100"><option value="">2. Choose subcategory</option>{catalogSubcategories.map(value=><option key={value.subcategory} value={value.filterValue||value.subcategory}>{value.subcategory} ({value.count})</option>)}</SiteSelect></div><div className="max-h-[60vh] overflow-auto p-3">{!visibleCatalog.length&&catalogLoading?<div className="grid h-48 place-items-center"><Loader2 className="animate-spin text-[#9b7a2f]"/></div>:visibleCatalog.length?<>{visibleCatalog.map(product=><button key={product.id} onClick={()=>chooseCatalogProduct(product)} className="flex w-full items-center justify-between gap-4 rounded-xl border-b p-4 text-left hover:bg-[#fbf8ef]"><div className="flex min-w-0 items-center gap-3"><ProductThumbnail product={product}/><div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-wide text-[#9b7a2f]">{product.category}{product.subcategory?` / ${product.subcategory}`:""}</p><p className="mt-1 font-bold">{product.name}</p><p className="mt-1 truncate text-xs text-slate-500">{product.metadata?.supplierName ? [product.metadata.supplierName,product.sku].filter(Boolean).join(" · ") : product.description||product.manufacturer||product.sku||"Catalog item"}</p></div></div><div className="shrink-0 text-right"><p className={`font-black ${product.unitPrice>0?"":"text-amber-700"}`}>{product.unitPrice>0?`${product.metadata?.optionGroupCount?"From ":""}$${Number(product.unitPrice).toFixed(2)}`:"Price not set"}</p><p className="text-xs text-slate-500">{product.metadata?.optionGroupCount?`${product.metadata.optionGroupCount} choices · `:""}per {product.unit}</p></div></button>)}{catalogTotal>visibleCatalog.length&&<div className="p-3 text-center"><button disabled={catalogLoading} onClick={()=>setCatalogOffset(current=>current+40)} className="rounded-lg border bg-white px-4 py-2 text-xs font-bold disabled:opacity-50">{catalogLoading?"Loading 40 more…":`Load 40 more (${visibleCatalog.length} of ${catalogTotal})`}</button></div>}</>:<p className="p-10 text-center text-sm text-slate-500">{catalogCategory&&!catalogSubcategory?"Choose a subcategory to narrow the catalog, or search by name.":"No matching catalog items."}</p>}</div></>}</div></div>}
         {paymentOpen&&<PaymentEstimator total={total} schedule={selectedPaymentSchedule} showScheduleAmounts={showsEstimateField(pricingVisibility, "paymentTermEditor", "edit")} financeOptions={estimateSettings?.financeOptions} state={customer.state} downPayment={downPayment} setDownPayment={setDownPayment} apr={apr} setApr={setApr} termMonths={termMonths} setTermMonths={setTermMonths} onClose={()=>setPaymentOpen(false)}/>}
       </div>
     </section>

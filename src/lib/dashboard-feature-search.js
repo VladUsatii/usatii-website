@@ -19,16 +19,15 @@ const destinations = {
     ["settingsSection", "Pricing visibility", "Estimate settings \u2192 Pricing visibility", ""],
     ["settingsSection", "Markup and discounts", "Estimate settings \u2192 Markup and discounts", "multiplier percentage pricing"],
     ["settingsSection", "Sales tax", "Estimate settings \u2192 Sales tax", ""],
-    ["settingsSection", "Measurements", "Estimate settings \u2192 Measurements", ""],
     ["settingsSection", "Product documents", "Estimate settings \u2192 Product documents", ""],
     ["settingsSection", "Financing and payment schedules", "Estimate settings \u2192 Financing and payment schedules", ""],
     ["settingsSection", "Price presentation", "Estimate settings \u2192 Price presentation", ""],
     ["settingsSection", "Commission", "Estimate settings \u2192 Commission", ""],
     ["settingsSection", "Monthly activity", "Estimate settings \u2192 Monthly activity", ""],
 
-    ["catalogView", "products", "Products", "estimates product SKU pricing materials"],
+    ["catalogView", "products", "Products", "estimates product SKU pricing licenses"],
     ["catalogView", "presets", "Products → Estimate presets", "reusable scopes templates"],
-    ["catalogView", "integrations", "Integrations", "estimates estimator supplier retailer connections price lists uploads API ABC Supply BCI Home Depot Lowes Marble Palace"],
+    ["catalogView", "integrations", "Integrations", "estimates estimator supplier retailer connections price lists uploads API hardware licenses software vendors"],
     ["catalogView", "add-supplier", "Integrations → Add supplier", "estimates add integration connect vendor supplier catalog"],
   ],
   "accounting": [
@@ -108,39 +107,19 @@ const destinations = {
     ["timeView", "mine", "My timecard"],
     ["timeView", "requests", "My edit requests", "missing shift correction"],
   ],
-  "measure": [
-    ["measureView", "plan", "Measurement studio → 2D plan"],
-    ["measureView", "overlay", "Measurement studio → Source overlay"],
-    ["measureView", "elevation", "Measurement studio → Elevations"],
-    ["measureView", "roof", "Measurement studio → Roof plan"],
-    ["measureView", "model", "Measurement studio → 3D model"],
-    ["measureView", "design", "Measurement studio → Materials & design"],
-    ["measureView", "photos", "Measurement studio → Photos & renders"],
-    ["measureView", "data", "Measurement studio → Measurements"],
-    ["measureView", "review", "Measurement studio → Quality review"],
-    ["measureView", "takeoff", "Measurement studio → Production takeoff"],
-    ["measureView", "notes", "Measurement studio → Review markup"],
-    ["measureView", "compare", "Measurement studio → Compare versions"],
-    ["measureView", "history", "Measurement studio → Version history"],
-    ["measureView", "activity", "Measurement studio → Activity"],
-  ],
   "customers": [
     ["customerSection", "Appointments", "Appointments"],
-    ["customerSection", "Installers", "Installers"],
-    ["customerSection", "Tools", "Tools"],
+    ["customerSection", "Installers", "Installers → Hardware appointments"],
     ["customerSection", "Photos", "Photos"],
     ["customerSection", "Documents", "Documents"],
-    ["customerSection", "Measurements", "Measurements"],
     ["customerSection", "Notes", "Notes"],
     ["customerSection", "History", "History"],
-    ["customerSection", "Presentations", "Company information → Presentations"],
-    ["customerSection", "Estimates", "Company information → Estimates"],
-    ["customerSection", "Invoices", "Company information → Invoices"],
+    ["customerSection", "Presentations", "Project files and billing → Presentations"],
+    ["customerSection", "Estimates", "Project files and billing → Estimates"],
+    ["customerSection", "Invoices", "Project files and billing → Invoices"],
     ["customerSection", "Proposal", "Proposals and agreements → Proposal"],
     ["customerSection", "Agreement", "Proposals and agreements → Agreement"],
-    ["customerSection", "Inspection", "Proposals and agreements → Inspection"],
     ["customerSection", "Signatures", "Proposals and agreements → Signatures"],
-    ["customerSection", "COC", "Proposals and agreements → COC"],
     ["customerSection", "Information", "Information"],
   ],
   "changelog": [
@@ -190,7 +169,7 @@ export function nestedFeatures(tabs, capabilities = {}) {
     if (key === "salesAnalytics") params.set("salesView","analytics");
     if (key === "settingsSection") params.set("estimateSettings","1");
     params.set(key,value);
-    const label = tab.id === "customers" && ["Estimates","Measurements","Appointments"].includes(value)
+    const label = tab.id === "customers" && ["Estimates","Appointments"].includes(value)
       ? `Customer ${value}` : parts.at(-1);
     return [{id:`${tab.id}-${key}-${value}`,label,description:[tab.label,...parts].join(" → "),
       keywords:[keywords,value],type:"internal-link",href:`/dashboard?${params}`}];

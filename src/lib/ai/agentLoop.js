@@ -32,7 +32,7 @@ function trimToolResult(value,limit=12000) {
   return `${text.slice(0, limit)}... [truncated]`;
 }
 
-const BID_CUSTOMER_TOOLS=new Set(["read_sales_customer","get_customer_property_map","propose_sales_customer_update","propose_sales_customer_archive","propose_sales_customer_delete","propose_customer_note","propose_customer_sales_progress","propose_customer_entry_update","propose_customer_entry_archive","propose_customer_entry_delete","propose_customer_labels","propose_customer_appointment","propose_customer_appointment_update","propose_customer_chat_photos","propose_customer_library_attachment","propose_web_document_import","propose_customer_estimate","propose_customer_estimate_set","propose_customer_proposal","propose_customer_agreement","assess_customer_inspection_needs","propose_customer_inspection","propose_customer_signature_request","get_customer_measure_link","propose_measurement_link","propose_estimate_update","propose_estimate_archive"]);
+const BID_CUSTOMER_TOOLS=new Set(["read_sales_customer","get_customer_property_map","propose_sales_customer_update","propose_sales_customer_archive","propose_sales_customer_delete","propose_customer_note","propose_customer_sales_progress","propose_customer_entry_update","propose_customer_entry_archive","propose_customer_entry_delete","propose_customer_labels","propose_customer_appointment","propose_customer_appointment_update","propose_customer_chat_photos","propose_customer_library_attachment","propose_web_document_import","propose_customer_estimate","propose_customer_estimate_set","propose_customer_proposal","propose_customer_agreement","propose_customer_signature_request","propose_estimate_update","propose_estimate_archive"]);
 const BID_ESTIMATE_TOOLS=new Set(["propose_estimate_update","propose_estimate_archive","propose_customer_proposal","propose_customer_agreement"]);
 
 function bindBidIdentifiers(name,args={},bidContext={}){
@@ -117,7 +117,6 @@ function confirmationArtifact(name=""){
   if(["propose_customer_estimate","propose_customer_estimate_set"].includes(operation))return "estimate";
   if(operation==="propose_customer_proposal")return "proposal";
   if(operation==="propose_customer_agreement")return "agreement";
-  if(operation==="propose_customer_inspection")return "inspection_export";
   if(["propose_customer_appointment","propose_customer_appointment_update"].includes(operation))return "appointment";
   if(operation==="propose_customer_signature_request")return "signature";
   if(operation==="propose_sales_customer")return "customer";

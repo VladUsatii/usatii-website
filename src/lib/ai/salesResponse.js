@@ -99,7 +99,7 @@ function executionBlock(execution){
   if(name==="read_sales_customer"&&result.customer){
     const customer=result.customer;
     return {type:"customer",ref:execution.ref,data:{
-      id:text(customer.id,160),name:text(customer.name,180),jobName:text(customer.jobName,180),jobType:text(customer.jobType,80),
+      id:text(customer.id,160),name:text(customer.name,180),jobName:text(customer.jobName,180),
       email:text(customer.email,320),phone:text(customer.phone,80),address:text(customer.address,500),status:text(customer.status,80),
       assignee:text(customer.assignee,180),responsibleEmployee:customer.responsibleEmployee||null,
       recordHref:result.sources?.find((source)=>source.type==="customer")?.href||"",
@@ -107,31 +107,22 @@ function executionBlock(execution){
   }
   if(name==="resolve_sales_customer"&&result.resolution?.status==="resolved"&&result.customer){
     const customer=result.customer;
-    return {type:"customer",ref:execution.ref,data:{id:text(customer.id,160),name:text(customer.name,180),jobName:text(customer.jobName,180),jobType:text(customer.jobType,80),email:text(customer.email,320),phone:text(customer.phone,80),address:text(customer.address,500),status:text(customer.status,80),assignee:text(customer.assignee,180),responsibleEmployee:customer.responsibleEmployee||null,recordHref:result.sources?.find((source)=>source.type==="customer")?.href||""}};
+    return {type:"customer",ref:execution.ref,data:{id:text(customer.id,160),name:text(customer.name,180),jobName:text(customer.jobName,180),email:text(customer.email,320),phone:text(customer.phone,80),address:text(customer.address,500),status:text(customer.status,80),assignee:text(customer.assignee,180),responsibleEmployee:customer.responsibleEmployee||null,recordHref:result.sources?.find((source)=>source.type==="customer")?.href||""}};
   }
   if(name==="resolve_sales_customer"&&result.resolution?.status==="ambiguous"){
-    return {type:"customer_choices",ref:execution.ref,data:(result.choices||[]).slice(0,10).map((customer,index)=>({index:index+1,id:text(customer.id,160),name:text(customer.name,180),jobName:text(customer.jobName,180),jobType:text(customer.jobType,80),address:text(customer.address,500),status:text(customer.status,80)}))};
+    return {type:"customer_choices",ref:execution.ref,data:(result.choices||[]).slice(0,10).map((customer,index)=>({index:index+1,id:text(customer.id,160),name:text(customer.name,180),jobName:text(customer.jobName,180),address:text(customer.address,500),status:text(customer.status,80)}))};
   }
   if(name==="search_sales_customers"&&Array.isArray(result.customers)&&result.customers.length>1){
     return {type:"customer_choices",ref:execution.ref,data:result.customers.slice(0,10).map((customer,index)=>({
-      index:index+1,id:text(customer.id,160),name:text(customer.name,180),jobName:text(customer.jobName,180),jobType:text(customer.jobType,80),address:text(customer.address,500),status:text(customer.status,80),
+      index:index+1,id:text(customer.id,160),name:text(customer.name,180),jobName:text(customer.jobName,180),address:text(customer.address,500),status:text(customer.status,80),
     }))};
   }
   if(name==="calculate_estimate_draft"&&result.estimate)return {type:"estimate",ref:execution.ref,data:result.estimate};
   if(name==="calculate_estimate_set_draft"&&Array.isArray(result.estimates))return {type:"estimate_set",ref:execution.ref,data:{packageSetId:result.packageSetId,estimates:result.estimates}};
   if(name==="get_customer_property_map"&&result.embedUrl)return {type:"map",ref:execution.ref,data:result};
   if(name==="get_customer_measure_link"&&result.universalLink)return {type:"mobile_action",ref:execution.ref,data:result};
-  if(name==="search_measurements"&&Array.isArray(result.measurements)&&result.measurements.length){
-    return {type:"measurement_choices",ref:execution.ref,data:result.measurements.slice(0,12)};
-  }
-  if(name==="read_measurement"&&result.measurement){
-    return {type:"measurement",ref:execution.ref,data:result.measurement};
-  }
   if(name==="configure_estimator_product"&&result.product){
     return {type:"configured_product",ref:execution.ref,data:result};
-  }
-  if(name==="assess_customer_inspection_needs"&&Array.isArray(result.items)){
-    return {type:"inspection_needs",ref:execution.ref,data:result};
   }
   if(["navigate_estimator_catalog","list_estimator_categories","browse_estimator_category","search_estimator_catalog"].includes(name)){
     return null;
@@ -146,8 +137,8 @@ function inferredInput(parsedData,hasCustomerChoices){
   return {type:"input",kind,prompt:text(outcome.prompt,1000),label:text(outcome.label,240)};
 }
 
-const AUTO_APPEND_BLOCKS=new Set(["proposal","customer_choices","customer","measurement","estimate_set","estimate","map","mobile_action","configured_product","inspection_needs"]);
-const BLOCK_PRIORITY={text:10,customer_choices:20,customer:30,measurement:40,configured_product:45,estimate_set:50,estimate:50,proposal:60,map:70,mobile_action:80,input:90};
+const AUTO_APPEND_BLOCKS=new Set(["proposal","customer_choices","customer","estimate_set","estimate","map","mobile_action","configured_product"]);
+const BLOCK_PRIORITY={text:10,customer_choices:20,customer:30,configured_product:45,estimate_set:50,estimate:50,proposal:60,map:70,mobile_action:80,input:90};
 
 function removePromptDuplicate(markdown="",prompt=""){
   const promptTokens=new Set(String(prompt).toLowerCase().match(/[a-z0-9]+/g)?.filter((token)=>token.length>3)||[]);
@@ -193,7 +184,7 @@ export function buildSalesResponseBlocks({rawContent="",executions=[],nextSalesS
     return true;
   });
   const hasProposal=renderedProposal;
-  const interactiveCompanions=new Set(["input","customer_choices","catalog_choices","product_options","measurement_choices","inspection_needs"]);
+  const interactiveCompanions=new Set(["input","customer_choices","catalog_choices","product_options"]);
   const rendered=oneProposal.filter((block,index,all)=>{
     if(hasProposal&&interactiveCompanions.has(block.type))return false;
     if(block.type==="text"){
@@ -244,8 +235,6 @@ function hasArtifact(executions=[],artifact=""){
   if(artifact==="estimate_save")return names.has("propose_customer_estimate")||names.has("propose_customer_estimate_set");
   if(artifact==="proposal")return names.has("propose_customer_proposal");
   if(artifact==="agreement")return names.has("propose_customer_agreement");
-  if(artifact==="inspection")return names.has("assess_customer_inspection_needs")||names.has("propose_customer_inspection");
-  if(artifact==="inspection_export")return names.has("propose_customer_inspection");
   if(artifact==="appointment")return names.has("propose_customer_appointment")||names.has("propose_customer_appointment_update");
   if(artifact==="signature")return names.has("propose_customer_signature_request");
   return true;

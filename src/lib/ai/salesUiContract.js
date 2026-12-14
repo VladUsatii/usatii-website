@@ -1,4 +1,4 @@
-const CONTRACT_KEYS=new Set(["customer","map","mobileAction","tasks","nextStep","measurements","verification","tiers","estimates","estimate","materials","outcome"]);
+const CONTRACT_KEYS=new Set(["customer","map","mobileAction","tasks","nextStep","verification","tiers","estimates","estimate","materials","outcome"]);
 
 function locatedContract(text=""){
   const value=String(text||"");

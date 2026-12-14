@@ -1,7 +1,7 @@
 export const ADVERTISING_PATH = "/advertising";
 export const COURSE_TITLE = "Advertising 101: How Online Marketing Turns Attention Into Leads";
 export const COURSE_SUBTITLE =
-  "A simple guide to Google Ads, Meta Ads, organic content, SEO, and the basic words you'll hear when we work together.";
+  "A simple guide to Google Ads, Meta Ads, organic content, and the basic words you'll hear when we work together.";
 export const COURSE_DURATION = "6-8 min";
 export const REFERRAL_LINK_PATH = "/referral?source=advertising-course";
 export const REFERRAL_REWARD_CODE = "USATII-REF-500X";
@@ -91,16 +91,6 @@ export const GLOSSARY = {
     definition: "Showing ads again to people who already interacted with your brand.",
     example: "A site visitor later sees your offer on Instagram.",
   },
-  seo: {
-    label: "SEO",
-    definition: "Helping search engines understand your pages so people can find them through search.",
-    example: "Useful service pages, good titles, clean links, and helpful content.",
-  },
-  sitemap: {
-    label: "Sitemap",
-    definition: "A file that lists important pages so search engines can crawl them more efficiently.",
-    example: "A sitemap helps Google discover key service URLs.",
-  },
   roas: {
     label: "ROAS",
     definition: "Return on ad spend.",
@@ -114,8 +104,8 @@ export const COURSE_FAQS = [
     a: "Search Ads usually come first when people are already searching for the service because that demand is active now. It is often the cleanest first paid channel for local and service businesses.",
   },
   {
-    q: "Why do website setup, tracking, SEO, and sitemaps matter before ad spend?",
-    a: "Ads only create attention. The site, landing pages, tracking, Search Console setup, metadata, and sitemap help convert traffic into leads and make the pages easier for search engines to understand and crawl.",
+    q: "What should I check before spending money on ads?",
+    a: "Open the landing page on your phone, submit a test inquiry, and check that your team receives it and your analytics records a conversion.",
   },
   {
     q: "What does Google Ads help a business do?",
@@ -347,10 +337,10 @@ export const LESSONS = [
     title: "The website is where ads become leads",
     progress: 60,
     diagram: "funnel",
-    terms: ["landingPage", "seo", "sitemap", "conversion"],
+    terms: ["landingPage", "conversion"],
     body: [
       "Ads create attention, but the website is where attention becomes leads. If the landing page is vague, slow, missing proof, or hard to contact, paid traffic gets wasted.",
-      "Before serious spend, the business needs a clear landing page, service pages, contact flow, phone number, analytics, conversion tracking, Search Console, a sitemap, strong titles and descriptions, and structured data where it helps. Google describes SEO as helping search engines understand your content and helping users find your site. That foundation makes every later channel work better.",
+      "Before you pay for traffic, follow the path a customer would take. Check that the offer matches the ad, the phone number works, and a test form submission reaches your team and counts as a conversion.",
     ],
     example: "A high-intent click is worth less if the page has no phone number, no proof, and no clear next step.",
     checkpoint: {
@@ -486,7 +476,7 @@ export const LESSONS = [
     title: "The simple 90-day marketing timeline",
     progress: 96,
     diagram: "timeline",
-    terms: ["budget", "conversion", "seo", "sitemap", "landingPage"],
+    terms: ["budget", "conversion", "landingPage"],
     body: [
       "A practical first 90 days usually look like this: week 1 fixes the foundation, collects access, and aligns the offer. That is where kickoff calls usually focus: goals, conversions, landing pages, tracking, creative, and who owns what.",
       "Weeks 2 and 3 launch high-intent Google Search Ads. Meta usually comes next once the site and tracking are stable, with retargeting added when traffic exists. Organic social runs throughout. Invoices usually separate service work from ad spend so budgets stay clear: setup, management, creative, website work, and platform media do not all mean the same thing.",
@@ -516,7 +506,7 @@ export const LESSONS = [
         { id: "search-tile", label: "Google Search Ads", correctSlot: "search" },
         { id: "meta-tile", label: "Meta Ads", correctSlot: "meta" },
         { id: "organic-tile", label: "Organic Social", correctSlot: "always" },
-        { id: "seo-tile", label: "SEO expansion", correctSlot: "improve" },
+        { id: "creative-tile", label: "Test new ad creative", correctSlot: "improve" },
         { id: "reporting-tile", label: "Reporting and optimization", correctSlot: "improve" },
       ],
     },

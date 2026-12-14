@@ -82,7 +82,7 @@ const BASE_TAB_OPTIONS = [
 ];
 
 function buildTabOptions(capabilities = {}) {
-  const tabs = BASE_TAB_OPTIONS.filter((tab) => (tab.id !== "permits" || capabilities.pages?.permits?.view) && (tab.id !== "bidops" || capabilities?.canViewGovernmentProjects) && (tab.id !== "scheduling" || capabilities?.canReadMarketing || !capabilities.pages || capabilities.pages["live-chat"]?.view));
+  const tabs = BASE_TAB_OPTIONS.filter((tab) => (tab.id !== "bidops" || capabilities?.canViewGovernmentProjects) && (tab.id !== "scheduling" || capabilities?.canReadMarketing || !capabilities.pages || capabilities.pages["live-chat"]?.view));
   if (capabilities.pages?.sales?.view) tabs.splice(2, 0, { id: 'sales', label: 'Sales', note: 'Recordings, coaching and scorecards', icon: Sparkles });
   if (capabilities?.canReadInventory) {
     tabs.splice(2, 0, {
@@ -371,7 +371,7 @@ export function DashboardTabs({ searchAdmin = false, showPmPlaybook = false, boa
             </div>
           </header>
 
-          <section data-guide-workspace={activeTab} className={activeTab === "accounting" || activeTab === "permits" || activeTab === "changelog" || activeTab === "ai" || activeTab === "bidops" || activeTab === "library" || activeTab === "sales" || activeTab === "time" || activeTab === "workflow" || activeTab === "automations" || activeTab === "private-job-heatmap" ? "" : "px-4 py-5 sm:px-6 lg:px-8 lg:py-6"}>
+          <section data-guide-workspace={activeTab} className={activeTab === "accounting" || activeTab === "changelog" || activeTab === "ai" || activeTab === "bidops" || activeTab === "library" || activeTab === "sales" || activeTab === "time" || activeTab === "workflow" || activeTab === "automations" || activeTab === "private-job-heatmap" ? "" : "px-4 py-5 sm:px-6 lg:px-8 lg:py-6"}>
             {activeTab !== "time" && activeTab !== "private-job-heatmap" && capabilities.pages && !capabilities.pages[activeTab === "private-job-heatmap" ? "workflow" : activeTab === "scheduling" && activeLeadType === "live-chat" ? "live-chat" : activeTab]?.write && <p className="mb-3 rounded border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">Read-only access. Changes to this page are disabled.</p>}
             {activeTab === "no-access" && <p role="alert" className="p-6">No dashboard pages are assigned to your account. Contact an owner to request access.</p>}
             <AnimatePresence mode="wait" initial={false}>

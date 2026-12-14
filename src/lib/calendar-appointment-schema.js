@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BUSINESS_HOURS } from "@/lib/business-hours";
+import { BUSINESS_HOURS } from "./business-hours.js";
 
 const id = z.union([z.string().trim().regex(/^\d+$/), z.number().int().positive()]).transform(String);
 const optionalIdList = z.array(id).max(100).default([]);
@@ -20,6 +20,7 @@ export const calendarAppointmentMetadataSchema = z.object({
   timezone: z.string().trim().min(1).max(100).optional().default("America/New_York"),
   recurrence: z.enum(["none", "daily", "weekly", "monthly", "yearly"]).optional().default("none"),
   recurrenceEnd: z.string().trim().max(10).optional().default(""),
+  hardwareInstallation: z.boolean().optional(),
   meetingType: z.enum(["customer_site", "phone_call", "in_office", "custom_location", "google_meet"]).optional().default("custom_location"),
   phoneNumber: z.string().trim().max(60).optional().default(""),
   location: z.string().trim().max(500).optional().default(""),

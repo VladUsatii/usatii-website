@@ -328,7 +328,7 @@ export function AppointmentsCalendarTab() {
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-3 text-xs">
           <FilterGroup label="Visibility" values={["personal","team","department","company"]} selected={scopes} onToggle={(value)=>toggleSet(setScopes,value)} />
-          <FilterGroup label="Type" values={["meeting","deadline","job"]} selected={categories} onToggle={(value)=>toggleSet(setCategories,value)} />
+          <FilterGroup label="Type" values={["meeting","deadline",{value:"job", label:"Project"}]} selected={categories} onToggle={(value)=>toggleSet(setCategories,value)} />
           {viewer?.role === "admin" ? <FilterGroup label="Employees" values={people.map((person)=>({value:String(person.id),label:person.name}))} selected={employeeIds} onToggle={(value)=>toggleSet(setEmployeeIds,value)} /> : null}
           {viewer?.role === "admin"?<button type="button" onClick={connectGoogle} className="ml-auto rounded-lg border border-slate-300 px-3 py-2 font-semibold">{googleConnection?.connected?"Reconnect company calendar":"Connect company calendar"}</button>:null}
           {googleConnection?.connected ? <p className="text-emerald-800">Company calendar connected · {googleConnection.email}</p> : googleConnection?.configured ? <p className="text-amber-800">An administrator needs to connect the company calendar once. Staff can then schedule Google Meets from their own accounts.</p> : null}
@@ -444,7 +444,7 @@ function EventEditor({ saveError="", locations=[], draft, setDraft, people, view
         <EditorSelect label="Event time zone" value={metadata.timezone} options={zoneOptions(metadata.timezone)} onChange={(timezone)=>updateMeta({timezone})}/>
         <p className="mt-1 text-xs text-slate-500">Start and end times use this zone. The calendar displays {zoneLabel(deviceTimeZone())} (this device).</p>
       </div>
-      <EditorSelect label="Event type" value={metadata.category||"meeting"} options={["meeting","deadline","job"]} onChange={(value)=>updateMeta({category:value})}/>
+      <EditorSelect label="Event type" value={metadata.category||"meeting"} options={["meeting","deadline",{value:"job", label:"Project"}]} onChange={(value)=>updateMeta({category:value})}/>
       <EditorSelect label="Visibility" value={metadata.visibility||"personal"} options={canUseWide?["personal","team","department","company"]:["personal","team"]} onChange={(value)=>updateMeta({visibility:value})}/>
       <p className="md:col-span-2 text-xs text-slate-500">Personal: invited people. Team: owners’ reporting-line peers and reports. Department: everyone in the selected department. Company: all staff. Existing administrator and supervisor access still applies.</p>
       <label className="text-sm font-medium text-slate-700">Department<SiteSelect aria-invalid={Boolean(departmentError)} className={`mt-1 h-10 w-full rounded-lg border bg-white px-3 ${departmentError?"border-rose-500 bg-rose-50":"border-slate-300"}`} value={metadata.department||""} onChange={(event)=>updateMeta({department:event.target.value})}><option value="">No department</option>{departments.map((department)=><option key={department}>{department}</option>)}</SiteSelect>{departmentError?<span className="mt-1 block text-xs font-medium text-rose-600">{departmentError}</span>:null}</label>

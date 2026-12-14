@@ -3,7 +3,6 @@
 import { AdminDisclosure } from "./AdminDisclosure";
 import { EstimateCommissionSettings, EstimateDiscountOptions, EstimateFinanceOptions, EstimatePricePresentation } from "./EstimateFinanceOptions";
 import { validateCommissionSettings } from "@/lib/estimate-commission";
-import { measurementCategories } from "@/lib/estimate-measurements";
 import FilePicker from "@/components/files/FilePicker";
 import { estimateTaxBases } from "@/lib/estimate-sales-tax";
 import { estimateVisibilityFields, estimateVisibilityModes } from "@/lib/estimate-visibility";
@@ -53,7 +52,7 @@ function EstimateActivity() {
   }
   const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
   return <section>
-    <p className="text-sm text-slate-600">REBUILDIT activity by creation date in Pacific time.</p>
+    <p className="text-sm text-slate-600">USATII activity by creation date in Pacific time.</p>
     <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={load}>
       <label className="text-sm">Reporting month
         <input className={field} type="month" value={month} onChange={(event) => { setMonth(event.target.value); setReport(null); }} required />
@@ -151,7 +150,7 @@ export function EstimateGlobalSettings() {
       <div className="grid gap-4 md:grid-cols-2"><label className="text-sm font-semibold">Standard markup multiplier <span className="float-right text-[#A77A21]">{Number(settings.markupMultiplier).toFixed(2)}×</span><input aria-label="Standard markup multiplier" type="range" min="2.5" max="10" step=".05" value={settings.markupMultiplier} onChange={(event) => set("markupMultiplier", Number(event.target.value))} className="mt-3 w-full accent-[#D1B064]"/><span className="text-xs font-normal text-slate-500">Minimum 2.50× for eligible product and labor lines.</span></label><label className="text-sm font-semibold">Maximum estimate discount <span className="float-right text-[#A77A21]">{settings.maximumDiscountRate}%</span><input aria-label="Maximum estimate discount" type="range" min="0" max="100" step="1" value={settings.maximumDiscountRate} onChange={(event) => set("maximumDiscountRate", Number(event.target.value))} className="mt-3 w-full accent-[#D1B064]"/></label></div>
       <div className="grid gap-3 sm:grid-cols-2"><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={settings.allowEstimateMarkup} onChange={(event) => set("allowEstimateMarkup", event.target.checked)}/>Allow markup on eligible lines</label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={settings.allowEstimateDiscounts} onChange={(event) => set("allowEstimateDiscounts", event.target.checked)}/>Allow discounts on eligible lines</label></div>
       <fieldset className="space-y-3">
-        <legend className="font-semibold">Product and labor markup</legend>
+        <legend className="font-semibold">Product and time markup</legend>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={settings.percentMarkup?.enabled === true}
             onChange={(event) => set("percentMarkup", { ...settings.percentMarkup, enabled: event.target.checked })} />
@@ -159,7 +158,7 @@ export function EstimateGlobalSettings() {
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
           {["product", "labor"].map((type) => <fieldset key={type}>
-            <legend className="font-medium capitalize">{type}</legend>
+            <legend className="font-medium capitalize">{type === "labor" ? "Time" : "Product"}</legend>
             <div className="mt-2 grid grid-cols-3 gap-2">
               {[["minimum", "Minimum"], ["defaultRate", "Default"], ["maximum", "Maximum"]].map(([key, title]) => (
                 <label key={key} className="text-xs">{title} (%)
@@ -197,41 +196,6 @@ export function EstimateGlobalSettings() {
               {Object.entries(estimateTaxBases).map(([basis, label]) => <option key={basis} value={basis}>{label}</option>)}
             </select>
           </label>
-        </div>
-      </SettingsSection>
-      <SettingsSection title="Measurements" disabled={!canManage}>
-        <label className="block max-w-sm text-sm">Measurement system
-          <select className={field} value={settings.measurements?.units ?? "imperial"}
-            onChange={(event) => set("measurements", { ...settings.measurements, units: event.target.value })}>
-            <option value="imperial">Imperial</option><option value="metric">Metric</option>
-          </select>
-        </label>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {[["customerCategories", "Customer Measurements"], ["estimateCategories", "Estimate line items"]].map(([key, title]) => (
-            <fieldset key={key}>
-              <legend className="text-sm font-semibold">{title}</legend>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                {Object.entries(measurementCategories).map(([category, label]) => {
-                  const selected = settings.measurements?.[key] ?? Object.keys(measurementCategories);
-                  return <label key={category} className="flex items-center gap-1 text-sm">
-                    <input type="checkbox" checked={selected.includes(category)}
-                      onChange={(event) => set("measurements", {
-                        ...settings.measurements, [key]: event.target.checked
-                          ? [...selected, category] : selected.filter((item) => item !== category),
-                      })} />{label}
-                  </label>;
-                })}
-              </div>
-            </fieldset>
-          ))}
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {[["levels", "Levels"], ["locations", "Locations"]].map(([key, title]) => (
-            <label key={key} className="text-sm">{title} (one per line)
-              <textarea className={field} rows={3} value={(settings.measurements?.[key] ?? []).join("\n")}
-                onChange={(event) => set("measurements", { ...settings.measurements, [key]: event.target.value.split("\n") })} />
-            </label>
-          ))}
         </div>
       </SettingsSection>
       <SettingsSection title="Product documents" disabled={!canManage}>

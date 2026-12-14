@@ -102,7 +102,7 @@ export async function fileUsage(actor, ref) {
     await ensureCustomersSchema();
     const rows = await sql`SELECT id,customer_id,kind FROM customer_entries WHERE storage_key=${file.storageKey} AND type='file' AND status<>'Archived' AND COALESCE(metadata->>'archived','false')<>'true' LIMIT 200`;
     for (const row of rows) {
-      try { const linked = await resolveFile(actor, `customer:${row.customer_id}:${row.id}`); aliases.add(linked.ref); locations.push({ id: `customer:${row.id}`, label: linked.location, detail: row.kind.replaceAll("_", " "), href: `/dashboard/?tab=customers&customerId=${row.customer_id}&customerSection=${({job_document:"Documents",resource:"Documents",presentation:"Presentations",photo:"Photos",proposal:"Proposal",agreement:"Agreement",inspection:"Inspection",signatures:"Signatures",coc:"Certificates"})[row.kind] || "Documents"}` }); } catch (error) { if (![403,404].includes(error.status) && error.code !== "NOT_FOUND") throw error; }
+      try { const linked = await resolveFile(actor, `customer:${row.customer_id}:${row.id}`); aliases.add(linked.ref); locations.push({ id: `customer:${row.id}`, label: linked.location, detail: row.kind.replaceAll("_", " "), href: `/dashboard/?tab=customers&customerId=${row.customer_id}&customerSection=${({job_document:"Documents",resource:"Documents",presentation:"Presentations",photo:"Photos",proposal:"Proposal",agreement:"Agreement",inspection:"Documents",signatures:"Signatures",coc:"Documents"})[row.kind] || "Documents"}` }); } catch (error) { if (![403,404].includes(error.status) && error.code !== "NOT_FOUND") throw error; }
     }
   }
   if (await allowed(actor, "workflow")) {

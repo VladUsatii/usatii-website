@@ -490,32 +490,6 @@ export default function ChunkySeoLayout({
         </div>
       </section>
 
-      <section className="border-y border-surface bg-accent-soft py-16 text-ink">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3 text-[#bdafff]">
-            <MapPinned className="h-5 w-5" />
-            <span className="h-px w-16 bg-[#4a5476]" />
-          </div>
-          <h2 className="mt-3 text-4xl font-semibold">How USATII SEO Pages Drive Qualified Pipeline</h2>
-          <p className="mt-5 max-w-6xl text-lg leading-8 text-muted">
-            USATII builds every route around a practical buyer sequence: intent match, trust validation,
-            operational fit, then a direct next step. The goal is not traffic for its own sake. The goal is
-            to convert qualified searches into sales-ready conversations.
-          </p>
-          <div className="mt-8 space-y-3 text-lg leading-8 text-ink-soft">
-            <p>
-              <strong className="text-ink">Intent-matched page structure:</strong> Service, industry, and location routes answer different search intents with specific context.
-            </p>
-            <p>
-              <strong className="text-ink">Conversion-first UX:</strong> Calls, quote requests, and audit CTAs are mapped to the workflows your team can actually deliver.
-            </p>
-            <p>
-              <strong className="text-ink">Entity consistency:</strong> USATII branding, schema, and proof signals stay aligned across every route to strengthen search trust.
-            </p>
-          </div>
-        </div>
-      </section>
-
       <GoogleReviewGrid />
 
       {remainingSections.length > 0 ? (
@@ -536,8 +510,8 @@ export default function ChunkySeoLayout({
             <SectionBadge />
             <h2 className="mt-4 text-center text-4xl font-semibold text-ink lg:text-left">Why work with us?</h2>
             <p className="mx-auto mt-5 max-w-3xl text-center text-xl leading-9 text-muted lg:mx-0 lg:text-left">
-              USATII combines software engineering, conversion architecture, and operational strategy so your SEO pages
-              support both discoverability and real delivery outcomes after the lead comes in.
+              We build software around the way your team works. We connect the tools you already use
+              so your team can move from a customer request to a scheduled job without entering the same details twice.
             </p>
           </article>
 

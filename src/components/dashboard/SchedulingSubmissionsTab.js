@@ -367,7 +367,7 @@ export function SchedulingSubmissionsTab({ capabilities = {}, leadForms = [], vi
 
           <input
             type="search"
-            placeholder="Search name, city, email, service..."
+            placeholder="Search name, city, email, project..."
             className={inputClass}
             value={filters.q}
             onChange={(event) => handleFilterChange("q", event.target.value)}
@@ -427,13 +427,13 @@ export function SchedulingSubmissionsTab({ capabilities = {}, leadForms = [], vi
                 <th className="px-3 py-2">City</th>
                 <th className="px-3 py-2">State</th>
                 <th className="px-3 py-2">Zip</th>
-                <th className="px-3 py-2">Service</th>
+                <th className="px-3 py-2">Project request</th>
                 <th className="px-3 py-2">Help Topic</th>
                 <th className="px-3 py-2">Date</th>
                 <th className="px-3 py-2">Time</th>
                 <th className="px-3 py-2">Status</th>
                 <th className="px-3 py-2">Priority</th>
-                <th className="px-3 py-2">Travel</th>
+                <th className="px-3 py-2">Schedule risk</th>
                 <th className="px-3 py-2">Action</th>
               </tr>
             </thead>
@@ -521,7 +521,7 @@ export function SchedulingSubmissionsTab({ capabilities = {}, leadForms = [], vi
                       </span>
                     </td>
                     <td className="px-3 py-2 align-top text-xs text-slate-700">
-                      {item?.insights?.minutesFromOfficeEstimate || "-"} min
+                      {item?.insights?.schedulingRisk || "-"}
                     </td>
                     <td className="px-3 py-2 align-top">
                       <button
@@ -656,9 +656,6 @@ export function SchedulingSubmissionsTab({ capabilities = {}, leadForms = [], vi
                             Risk {detail?.insights?.schedulingRisk}
                           </span>
                         </div>
-                        <p className="mt-2 text-slate-700">
-                          {detail?.insights?.minutesFromOfficeEstimate} min from office ({detail?.insights?.confidence} confidence)
-                        </p>
                         <p className="mt-2 text-slate-700">{detail?.insights?.nextActionRecommendation}</p>
                         <ul className="mt-2 list-disc space-y-1 pl-4 text-slate-600">
                           {(detail?.insights?.rationale || []).map((line) => (

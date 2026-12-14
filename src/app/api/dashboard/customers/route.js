@@ -12,7 +12,7 @@ async function aclOriginalGET(request) {
     await ensureCustomerLabelsSchema();
     const params = new URL(request.url).searchParams;
     const [items, staff] = await Promise.all([
-      listCustomers({ q: params.get("q"), status: params.get("status"), jobType: params.get("jobType"), limit: params.get("limit"), offset: params.get("offset"), includeGovernmentProjects: actor.canViewGovernmentProjects }),
+      listCustomers({ q: params.get("q"), status: params.get("status"), limit: params.get("limit"), offset: params.get("offset"), includeGovernmentProjects: actor.canViewGovernmentProjects }),
       listActiveStaffUsers(),
     ]);
     return NextResponse.json({

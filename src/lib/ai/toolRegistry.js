@@ -53,18 +53,15 @@ const READ_ONLY = "READ_ONLY";
 const SALES_CYCLE_STEPS=[
   ["customer_record","Customer record selected or created"],
   ["contact_information","Contact information saved"],
-  ["property_information","Property information saved"],
+  ["property_information","Project name saved"],
   ["salesperson_assignment","Salesperson assigned"],
-  ["project_goal","Homeowner’s project goal recorded"],
+  ["project_goal","Operator’s project goal recorded"],
   ["decision_makers","Decision makers recorded"],
   ["budget","Budget recorded"],
   ["timing","Project timing recorded"],
   ["financing","Financing preference recorded"],
   ["constraints","Constraints and objections recorded"],
   ["consultation","Consultation appointment handled"],
-  ["before_photos","Before photos saved"],
-  ["inspection_record","Inspection handled"],
-  ["measurements","Measurements attached"],
   ["sales_notes","Sales notes saved"],
   ["presentation","Presentation handled"],
   ["catalog_review","Catalog reviewed"],
@@ -72,18 +69,17 @@ const SALES_CYCLE_STEPS=[
   ["estimate_good","Good estimate saved"],
   ["estimate_better","Better estimate saved"],
   ["estimate_best","Best estimate saved"],
-  ["estimate_selection","Homeowner’s estimate selection recorded"],
+  ["estimate_selection","Operator’s estimate selection recorded"],
   ["proposal","Proposal saved"],
   ["agreement","Agreement saved"],
   ["signature_request","Signature request prepared or sent"],
   ["signed_agreement","Signed agreement saved"],
   ["deposit_status","Deposit status recorded"],
-  ["handoff_owner","Production owner confirmed"],
+  ["handoff_owner","Project lead confirmed"],
   ["handoff_scope","Final scope confirmed"],
   ["handoff_selections","Final selections confirmed"],
-  ["handoff_schedule","Production schedule confirmed"],
-  ["permit_plan","Permit plan confirmed"],
-  ["production_handoff","Production handoff saved"],
+  ["handoff_schedule","Delivery schedule confirmed"],
+  ["production_handoff","Project handoff saved"],
 ];
 
 function employeeContactProfile(employee,inboxes=[],basis="current_salesperson"){
@@ -108,11 +104,11 @@ async function resolveResponsibleEmployee({user,customer=null}={}){
   return employeeContactProfile(user,inboxes,"current_salesperson");
 }
 
-const OPTIONAL_SALES_STEPS=new Set(["financing","constraints","consultation","inspection_record","presentation"]);
+const OPTIONAL_SALES_STEPS=new Set(["financing","constraints","consultation","presentation"]);
 
 const CONVERSATIONAL_SALES_STEPS=new Set(["project_goal","decision_makers","budget","timing","financing","constraints","catalog_review","product_selections"]);
 
-const LEGACY_SALES_STEP_KEYS={customer:"customer_record",information:"contact_information",appointment:"consultation",photos:"before_photos",inspection:"inspection_record",discovery:"project_goal",notes:"sales_notes",catalog:"catalog_review",estimate:"estimate_good",signatures:"signed_agreement",handoff:"production_handoff"};
+const LEGACY_SALES_STEP_KEYS={customer:"customer_record",information:"contact_information",appointment:"consultation",discovery:"project_goal",notes:"sales_notes",catalog:"catalog_review",estimate:"estimate_good",signatures:"signed_agreement",handoff:"production_handoff"};
 
 export function summarizeCustomerSalesProgress(customer = {}) {
   const entries = Array.isArray(customer.entries) ? customer.entries : [];
@@ -121,7 +117,7 @@ export function summarizeCustomerSalesProgress(customer = {}) {
   const agreementFiles=entries.filter((entry)=>entry.type==="file"&&entry.kind==="agreement"&&active(entry));
   const hasSignedAgreement = agreementFiles.some((entry) => Number(entry.metadata?.signatureCount||0)>0||["signed","signed_remote"].includes(entry.metadata?.signatureStatus));
   const ledger=entries.find((entry)=>entry.type==="note"&&entry.metadata?.salesCycle===true&&active(entry)),persisted=new Map((Array.isArray(ledger?.metadata?.stages)?ledger.metadata.stages:[]).map((stage)=>[LEGACY_SALES_STEP_KEYS[String(stage.key||"")]||String(stage.key||""),stage])),facts=ledger?.metadata?.facts||{};
-  const closeCheckpoint=entries.find((entry)=>(entry.type==="production_handoff"||(entry.type==="note"&&entry.metadata?.closeCheckpoint===true))&&active(entry)),handoff=closeCheckpoint?.metadata?.handoff||{},handoffVerified=Boolean(handoff.owner&&handoff.scopeConfirmed&&handoff.selectionsConfirmed&&handoff.scheduleConfirmed&&handoff.permitPlanConfirmed);
+  const closeCheckpoint=entries.find((entry)=>(entry.type==="production_handoff"||(entry.type==="note"&&entry.metadata?.closeCheckpoint===true))&&active(entry)),handoff=closeCheckpoint?.metadata?.handoff||{},handoffVerified=Boolean(handoff.owner&&handoff.scopeConfirmed&&handoff.selectionsConfirmed&&handoff.scheduleConfirmed);
   const estimates=entries.filter((entry)=>entry.metadata?.estimate&&active(entry)),sets=new Map();
   for(const estimate of estimates){
     const setId=String(estimate.metadata?.packageSetId||"").trim(),label=String(estimate.metadata?.packageLabel||"").toLowerCase();
@@ -138,7 +134,7 @@ export function summarizeCustomerSalesProgress(customer = {}) {
   const evidence={
     customer_record:Boolean(customer.id),
     contact_information:Boolean(customer.name&&(customer.email||customer.phone)),
-    property_information:Boolean(customer.jobName&&customer.jobType&&customer.address1),
+    property_information:Boolean(customer.jobName),
     salesperson_assignment:Boolean(customer.assignee),
     project_goal:Boolean(String(facts.dreamOutcome||"").trim()),
     decision_makers:Boolean(String(facts.decisionMakers||"").trim()),
@@ -147,9 +143,6 @@ export function summarizeCustomerSalesProgress(customer = {}) {
     financing:Boolean(String(facts.financing||"").trim()),
     constraints:Boolean(String(facts.constraints||facts.objections||"").trim()),
     consultation:entries.some((entry)=>entry.type==="appointment"&&active(entry)),
-    before_photos:entries.some((entry)=>entry.type==="file"&&entry.kind==="photo"&&active(entry)),
-    inspection_record:hasFile("inspection"),
-    measurements:entries.some((entry)=>entry.type==="measurement_link"&&active(entry)),
     sales_notes:entries.some((entry)=>entry.type==="note"&&!entry.metadata?.estimate&&!entry.metadata?.salesCycle&&!entry.metadata?.closeCheckpoint&&active(entry)),
     presentation:hasFile("presentations"),
     catalog_review:Boolean(String(facts.catalogReview||"").trim()),
@@ -167,7 +160,6 @@ export function summarizeCustomerSalesProgress(customer = {}) {
     handoff_scope:Boolean(handoff.scopeConfirmed),
     handoff_selections:Boolean(handoff.selectionsConfirmed),
     handoff_schedule:Boolean(handoff.scheduleConfirmed),
-    permit_plan:Boolean(handoff.permitPlanConfirmed),
     production_handoff:handoffVerified,
   };
   const checks=SALES_CYCLE_STEPS.map(([key,label])=>{const saved=persisted.get(key),savedStatus=String(saved?.status||"not_started"),allowedSavedComplete=CONVERSATIONAL_SALES_STEPS.has(key)&&savedStatus==="complete"&&String(saved?.evidence||"").trim(),allowedNotApplicable=OPTIONAL_SALES_STEPS.has(key)&&savedStatus==="not_applicable",status=evidence[key]?"complete":allowedNotApplicable?"not_applicable":allowedSavedComplete?"complete":["current","blocked"].includes(savedStatus)?savedStatus:"not_started";return {key,label,status,evidence:evidence[key]?"Confirmed by the Customer record":String(saved?.evidence||"").trim()||undefined};});
@@ -179,13 +171,13 @@ export function assessCustomerCloseReadiness(customer = {}) {
   const entries=(Array.isArray(customer.entries)?customer.entries:[]).filter((entry)=>entry?.metadata?.archived!==true&&!['Canceled','Superseded','Archived'].includes(String(entry?.status||entry?.metadata?.status||'')));
   const estimates=entries.filter((entry)=>entry.metadata?.estimate),acceptedEstimate=estimates.find((entry)=>entry.metadata?.status==='Accepted');
   const agreement=entries.find((entry)=>entry.type==='file'&&entry.kind==='agreement'),proposal=entries.find((entry)=>entry.type==='file'&&entry.kind==='proposal');
-  const signedDocument=entries.find((entry)=>entry.type==='file'&&entry.kind==='agreement'&&(Number(entry.metadata?.signatureCount||0)>0||['signed','signed_remote'].includes(entry.metadata?.signatureStatus))),checkpoint=entries.find((entry)=>entry.type==='production_handoff'||(entry.type==='note'&&entry.metadata?.closeCheckpoint===true)),handoff=checkpoint?.metadata?.handoff||{},deposit=checkpoint?.metadata?.deposit||{},depositRecorded=['confirmed_external','not_required'].includes(deposit.status),handoffVerified=Boolean(handoff.owner&&handoff.scopeConfirmed&&handoff.selectionsConfirmed&&handoff.scheduleConfirmed&&handoff.permitPlanConfirmed);
+  const signedDocument=entries.find((entry)=>entry.type==='file'&&entry.kind==='agreement'&&(Number(entry.metadata?.signatureCount||0)>0||['signed','signed_remote'].includes(entry.metadata?.signatureStatus))),checkpoint=entries.find((entry)=>entry.type==='production_handoff'||(entry.type==='note'&&entry.metadata?.closeCheckpoint===true)),handoff=checkpoint?.metadata?.handoff||{},deposit=checkpoint?.metadata?.deposit||{},depositRecorded=['confirmed_external','not_required'].includes(deposit.status),handoffVerified=Boolean(handoff.owner&&handoff.scopeConfirmed&&handoff.selectionsConfirmed&&handoff.scheduleConfirmed);
   const blockers=[];
-  if(!acceptedEstimate)blockers.push({key:'accepted_estimate',supported:true,prompt:estimates.length?'Which saved estimate did the homeowner accept? I can mark it Accepted after confirmation.':'We need a saved estimate before the sale can close.'});
+  if(!acceptedEstimate)blockers.push({key:'accepted_estimate',supported:true,prompt:estimates.length?'Which saved estimate did the Operator accept? I can mark it Accepted after confirmation.':'We need a saved estimate before the sale can close.'});
   if(!agreement)blockers.push({key:'agreement',supported:true,prompt:acceptedEstimate?'The accepted estimate does not have an agreement yet. I can prepare it for confirmation.':'Create and accept the estimate before generating the agreement.'});
   if(!signedDocument)blockers.push({key:'signature',supported:true,requiresHuman:true,prompt:(agreement||proposal)?'Choose staff-assisted signing or an expiring remote email invitation; the step completes when the signed derivative is saved.':'Convert a selected Proposal to an Agreement before preparing the signing step.'});
   if(!depositRecorded)blockers.push({key:'deposit_or_payment',supported:'record_only',requiresHuman:true,prompt:'Confirm the deposit or payment outside Sales Expert, then I can save the amount and non-sensitive reference as externally confirmed.'});
-  if(!handoffVerified)blockers.push({key:'production_handoff',supported:'record_only',requiresHuman:true,prompt:'Confirm the handoff owner, scope, selections, schedule, and permit plan; I can save that structured checkpoint after confirmation.'});
+  if(!handoffVerified)blockers.push({key:'production_handoff',supported:'record_only',requiresHuman:true,prompt:'Confirm the handoff owner, scope, deliverables and schedule; I can save that structured checkpoint after confirmation.'});
   return {packageReady:Boolean(acceptedEstimate&&agreement&&signedDocument),recordReadyForProduction:Boolean(acceptedEstimate&&agreement&&signedDocument&&depositRecorded&&handoffVerified),fullyClosableInSalesExpert:false,acceptedEstimateId:acceptedEstimate?.id||null,agreementId:agreement?.id||null,signedDocumentId:signedDocument?.id||null,checkpointEntryId:checkpoint?.id||null,deposit,handoff,blockers,nextAction:blockers[0]||null};
 }
 
@@ -214,9 +206,8 @@ const ONTOLOGY_DOMAINS = [
   { key: "inventory_materials", humanName: "Inventory and materials", aliases: ["inventory", "materials"], availability: "inventory", reason: "Backed by Inventory project/material records." },
   { key: "leads", humanName: "Leads", aliases: ["lead"], availability: "leads", reason: "Permission-filtered Leads search, detail, and status operations are available." },
   { key: "files_photos_receipts", humanName: "Files, photos, and receipts", aliases: ["files", "photos", "receipts"], availability: "sales", reason: "Backed by Customer file metadata, Sales Expert chat photos, and permission-filtered Library files." },
-  { key: "measurements", humanName: "Measurements", aliases: ["measure", "takeoff"], availability: "sales", reason: "Backed by the Measure workspace with permission-filtered reads." },
   { key: "estimates", humanName: "Estimates", aliases: ["estimate"], availability: "sales", reason: "Backed by the estimator catalog and confirmation-required Customer estimate handoff." },
-  { key: "bids_bid_intake", humanName: "Bids and bid intake", aliases: ["bids", "bid_intake", "inquiries"], availability: "bids", reason: "Backed by evidence-qualified Rebuildit AI inbox opportunities." },
+  { key: "bids_bid_intake", humanName: "Bids and bid intake", aliases: ["bids", "bid_intake", "inquiries"], availability: "bids", reason: "Backed by evidence-qualified USATII AI inbox opportunities." },
   { key: "approvals", humanName: "Approvals", aliases: ["approval"], availability: "unsupported", reason: "Approval records are not exposed as a safe USATII AI tool yet." },
   { key: "vendors", humanName: "Vendors", aliases: ["vendor"], availability: "accounting", reason: "QuickBooks vendor snapshots and supported live entity reads require Accounting access." },
   { key: "invoices_bills_payments", humanName: "Invoices, bills, and payments", aliases: ["invoices", "bills", "payments"], availability: "accounting", reason: "QuickBooks snapshots and live reads require Accounting access; new records require Accounting write access and an exact Assistant approval." },
@@ -408,8 +399,8 @@ if (availableTools.has("read_chat_document")) definitions.push(toolDefinition({
     parameters:{type:"object",properties:{messageId:{type:"string"},documentId:{type:"string"},offset:{type:"integer",minimum:0},maxChars:{type:"integer",minimum:1,maximum:12000}},required:["messageId","documentId"],additionalProperties:false},
   }));
 if (availableTools.has("search_sales_customers")) definitions.push(toolDefinition({ name:"search_sales_customers", description:"Search actual Customers workspace jobs before preparing a Sales Expert deal. Put identity clues in their own fields; never combine a person's name and city into a made-up full name. Multiple supplied fields are matched together, while query is token-aware across all searchable Customer fields.", parameters:{type:"object",properties:{query:{type:"string",description:"Optional loose search terms. Each meaningful term must match somewhere on the Customer record."},name:{type:"string",description:"Supplied first name, last name, or full name only."},email:{type:"string"},phone:{type:"string"},address:{type:"string",description:"Street or broader property-address clue."},city:{type:"string"},state:{type:"string"},postalCode:{type:"string"},limit:{type:"integer",minimum:1,maximum:50}},additionalProperties:false} }));
-if (availableTools.has("read_sales_customer")) definitions.push(toolDefinition({ name:"read_sales_customer", description:"Read one Customer's profile, appointments, notes, photos, documents, measurements, presentations, estimates, proposal/agreement/inspection/signature files, recent history, and derived sales progress. Always use this before deciding what step is next.", parameters:{type:"object",properties:{customerId:{type:"string"}},required:["customerId"],additionalProperties:false} }));
-if (availableTools.has("search_customer_library")) definitions.push(toolDefinition({name:"search_customer_library",description:"Search accessible USATII Library files by filename or folder before attaching a relevant document, presentation, proposal, agreement, inspection, or signature file to a Customer.",parameters:{type:"object",properties:{query:{type:"string"},limit:{type:"integer",minimum:1,maximum:50}},required:["query"],additionalProperties:false}}));
+if (availableTools.has("read_sales_customer")) definitions.push(toolDefinition({ name:"read_sales_customer", description:"Read one Customer's profile, appointments, notes, photos, documents, presentations, estimates, proposal/agreement/signature files, recent history, and derived sales progress. Always use this before deciding what step is next.", parameters:{type:"object",properties:{customerId:{type:"string"}},required:["customerId"],additionalProperties:false} }));
+if (availableTools.has("search_customer_library")) definitions.push(toolDefinition({name:"search_customer_library",description:"Search accessible USATII Library files by filename or folder before attaching a relevant document, presentation, proposal, agreement or signature file to a Customer.",parameters:{type:"object",properties:{query:{type:"string"},limit:{type:"integer",minimum:1,maximum:50}},required:["query"],additionalProperties:false}}));
 if (availableTools.has("read_library_file")) definitions.push(toolDefinition({
     name:"read_library_file",description:"Inspect extractable text from an exact Library PDF, DOCX, XLSX, TXT, or CSV file after finding its ID. Private files remain restricted. Use offset to read later sections; images and scanned pages may require visual review.",
     parameters:{type:"object",properties:{fileId:{type:"string"},offset:{type:"integer",minimum:0,maximum:120000},maxChars:{type:"integer",minimum:1,maximum:12000}},required:["fileId"],additionalProperties:false},
@@ -770,7 +761,7 @@ if (name === "search_sales_customers") {
     if(!Object.entries(criteria).some(([key,value])=>key!=="limit"&&value))throw new Error("Provide at least one real Customer identity clue to search.");
     const customers = (await searchSalesCustomers(criteria)).filter((customer) => canViewGovernmentProjects || !(customer.labels || []).includes("Government project"));
     const normalized=(value)=>String(value||"").trim().toLowerCase(),contains=(actual,expected)=>!expected||normalized(actual).includes(normalized(expected));
-    const matches=customers.map((customer)=>{const reasons=[];if(criteria.name&&contains(customer.name,criteria.name))reasons.push("name");if(criteria.email&&contains(customer.email,criteria.email))reasons.push("email");if(criteria.phone&&String(customer.phone||"").replace(/\D/g,"").includes(String(criteria.phone).replace(/\D/g,"")))reasons.push("phone");if(criteria.address&&contains([customer.address1,customer.address2].filter(Boolean).join(" "),criteria.address))reasons.push("address");if(criteria.city&&contains(customer.city,criteria.city))reasons.push("city");if(criteria.state&&contains(customer.state,criteria.state))reasons.push("state");if(criteria.postalCode&&contains(customer.postalCode,criteria.postalCode))reasons.push("postal code");return {id:customer.id,name:customer.name,jobName:customer.jobName,jobType:customer.jobType,address:[customer.address1,customer.city,customer.state,customer.postalCode].filter(Boolean).join(", "),status:customer.status,matchedOn:reasons};});
+    const matches=customers.map((customer)=>{const reasons=[];if(criteria.name&&contains(customer.name,criteria.name))reasons.push("name");if(criteria.email&&contains(customer.email,criteria.email))reasons.push("email");if(criteria.phone&&String(customer.phone||"").replace(/\D/g,"").includes(String(criteria.phone).replace(/\D/g,"")))reasons.push("phone");if(criteria.address&&contains([customer.address1,customer.address2].filter(Boolean).join(" "),criteria.address))reasons.push("address");if(criteria.city&&contains(customer.city,criteria.city))reasons.push("city");if(criteria.state&&contains(customer.state,criteria.state))reasons.push("state");if(criteria.postalCode&&contains(customer.postalCode,criteria.postalCode))reasons.push("postal code");return {id:customer.id,name:customer.name,jobName:customer.jobName,address:[customer.address1,customer.city,customer.state,customer.postalCode].filter(Boolean).join(", "),status:customer.status,matchedOn:reasons};});
     return {riskLevel:READ_ONLY,traceLabel:"Searched Customers workspace",result:{criteria:Object.fromEntries(Object.entries(criteria).filter(([key,value])=>key!=="limit"&&value)),count:matches.length,customers:matches,selectionGuidance:matches.length===1?"One candidate matched. Read it and verify its saved facts before selecting it.":matches.length>1?"Multiple candidates matched. Read the plausible records and disambiguate using saved facts; do not create a duplicate.":"No candidate matched all supplied clues. Retry separate reliable clues before asking the salesperson or proposing a new Customer.",sources:customers.map((customer)=>sourceRef({id:customer.id,label:`${customer.name} · ${customer.jobName}`,type:"customer",domain:"customers",href:`/dashboard?tab=customers&customerId=${encodeURIComponent(customer.id)}`}))}};
   }
 if (name === "read_sales_customer") {
@@ -779,7 +770,7 @@ if (name === "read_sales_customer") {
     const entries=(customer.entries||[]).map((entry)=>({id:entry.id,type:entry.type,title:entry.title,name:entry.name,kind:entry.kind,status:entry.status,startsAt:entry.startsAt,endsAt:entry.endsAt,assignee:entry.assignee,body:entry.type==="note"?entry.body:undefined,mimeType:entry.mimeType,sizeBytes:entry.sizeBytes,metadata:entry.metadata,createdAt:entry.createdAt,updatedAt:entry.updatedAt}));
     const history=(customer.history||[]).slice(0,50).map((item)=>({id:item.id,action:item.action,summary:item.summary,actor:item.actor,details:item.details,createdAt:item.createdAt}));
     const propertyAddress={address1:customer.address1||"",address2:customer.address2||"",city:customer.city||"",state:customer.state||"",postalCode:customer.postalCode||"",country:customer.country||""};
-    return {riskLevel:READ_ONLY,traceLabel:"Read customer job and sales progress",result:{customer:{id:customer.id,name:customer.name,email:customer.email,phone:customer.phone,phoneType:customer.phoneType,organization:customer.organization,source:customer.source,jobName:customer.jobName,jobType:customer.jobType,address:Object.values(propertyAddress).filter(Boolean).join(", "),propertyAddress,customerSameAddress:customer.customerSameAddress,customerAddress:customer.customerAddress||{},status:customer.status,description:customer.description,assignee:customer.assignee,responsibleEmployee,labels:customer.labels||[],createdAt:customer.createdAt,updatedAt:customer.updatedAt,creator:customer.creator,entries,history,salesProgress:summarizeCustomerSalesProgress(customer),closeReadiness:assessCustomerCloseReadiness(customer)},sources:[sourceRef({id:customer.id,label:`${customer.name} · ${customer.jobName}`,type:"customer",domain:"customers",href:`/dashboard?tab=customers&customerId=${encodeURIComponent(customer.id)}`})]}};
+    return {riskLevel:READ_ONLY,traceLabel:"Read customer project and sales progress",result:{customer:{id:customer.id,name:customer.name,email:customer.email,phone:customer.phone,phoneType:customer.phoneType,organization:customer.organization,source:customer.source,jobName:customer.jobName,address:Object.values(propertyAddress).filter(Boolean).join(", "),propertyAddress,customerSameAddress:customer.customerSameAddress,customerAddress:customer.customerAddress||{},status:customer.status,description:customer.description,assignee:customer.assignee,responsibleEmployee,labels:customer.labels||[],createdAt:customer.createdAt,updatedAt:customer.updatedAt,creator:customer.creator,entries,history,salesProgress:summarizeCustomerSalesProgress(customer),closeReadiness:assessCustomerCloseReadiness(customer)},sources:[sourceRef({id:customer.id,label:`${customer.name} · ${customer.jobName}`,type:"customer",domain:"customers",href:`/dashboard?tab=customers&customerId=${encodeURIComponent(customer.id)}`})]}};
   }
 if (name === "search_customer_library") {
     const query=clampText(args.query,160).toLowerCase(),limit=normalizeLimit(args.limit,12,50),snapshot=await listLibrary({actor:user});

@@ -11,7 +11,7 @@ import { absoluteUrl } from "@/lib/trades-schema";
 
 const SEO_TITLE = "Advertising 101 for Business Owners | USATII";
 const SEO_DESCRIPTION =
-  "Learn the basics of Google Ads, Meta Ads, organic social media, SEO, ad budgets, CPM, CPC, and conversion tracking before starting a campaign.";
+  "Learn the basics of Google Ads, Meta Ads, organic social media, ad budgets, CPM, CPC, and conversion tracking before starting a campaign.";
 
 export const metadata = {
   title: {
@@ -48,8 +48,8 @@ function buildCourseSchema() {
       "Why Google Search Ads often come first",
       "How Meta Ads differ from Google Ads",
       "Why organic social should run in parallel",
-      "Why websites, sitemaps, SEO, tracking, and landing pages matter",
-      "What CPM, CPC, CTR, CPA, conversion, bid, budget, campaign, pixel, retargeting, and SEO mean",
+      "Why landing pages and conversion tracking matter",
+      "What CPM, CPC, CTR, CPA, conversion, bid, budget, campaign, pixel, and retargeting mean",
     ],
   };
 }

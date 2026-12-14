@@ -148,10 +148,9 @@ export default function TradesHubPage() {
         <PageLinkGrid links={keySoftwareLinks} />
       </ChunkSection>
 
-      <ChunkSection title="Local Rochester SEO coverage" eyebrow="Locations">
+      <ChunkSection title="Where we work around Rochester" eyebrow="Locations">
         <p>
-          USATII serves Rochester and surrounding markets with location-specific
-          pages that reflect real coverage areas and local service demand.
+          We work with contractors in Rochester and the surrounding communities.
         </p>
         <PageLinkGrid links={locationLinks} />
       </ChunkSection>

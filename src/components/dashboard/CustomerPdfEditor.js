@@ -47,7 +47,7 @@ const api = (customerId, entryId) =>
   `/api/dashboard/customers/${encodeURIComponent(customerId)}/files/${encodeURIComponent(entryId)}`;
 export function customerPdfBackHref({customerId,state}){
   const kind=String(state?.entry?.sourceDocumentKind||state?.entry?.customerSection||state?.entry?.kind||"").toLowerCase();
-  const section={coc:"COC",inspection:"Inspection",proposal:"Proposal",agreement:"Agreement",signatures:"Signatures",presentation:"Presentations",presentations:"Presentations",job_document:"Documents"}[kind]||"Documents";
+  const section={coc:"Documents",inspection:"Documents",proposal:"Proposal",agreement:"Agreement",signatures:"Signatures",presentation:"Presentations",presentations:"Presentations",job_document:"Documents"}[kind]||"Documents";
   return `/dashboard?tab=customers&customerId=${encodeURIComponent(customerId)}&customerSection=${encodeURIComponent(section)}`;
 }
 export function customerPdfRawUrl({customerId,entryId,currentVersionId}){
@@ -79,16 +79,16 @@ export function signerInitials(value) {
     .join("");
 }
 export function agreementFieldSignerRole(field) {
-  if (/second/i.test(field?.label || "")) return "second_customer";
+  if (/second|operator 2/i.test(field?.label || "")) return "second_customer";
   return /representative|sales\s*rep/i.test(`${field?.id || ""} ${field?.label || ""}`) ? "representative" : "customer";
 }
 export function suggestedAgreementFieldValue(field, state) {
   const label = String(field?.label || "").toLowerCase();
   if (/date/.test(label) && !/deadline|cancellation/.test(label)) {
     const date = new Date();
-    if (!Number.isNaN(date.getTime())) return date.toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
+    if (!Number.isNaN(date.getTime())) return date.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "2-digit", day: "2-digit", year: "numeric" });
   }
-  if (/(?:customer|homeowner).*(printed )?name|print name|customer name/.test(label) && !/second/.test(label)) return state?.customer?.name || "";
+  if (/(?:customer|operator 1).*(printed )?name|print name|customer name/.test(label) && !/second|operator 2/.test(label)) return state?.customer?.name || "";
   return "";
 }
 export function PdfPages({ fillWidth = false, url, annotations, setAnnotations, previewAnnotations, commitAnnotationPreview, tool, onPlaced, onReady, activeField, onFieldClick, signatureFields, onSignatureFieldClick, keyboardPlacement = false, onCopySignature, librarySignatureDisabled, libraryText = [], updateLibraryText, removeLibraryText, libraryTextDisabled, selectedLibraryTextId, selectedIds = [], selectRegion, selectLibraryText, duplicateLibraryText, libraryFieldValues, onLibraryFieldChange }) {
@@ -809,7 +809,7 @@ export function CustomerPdfEditor({ customerId, entryId, endpointOverride="", si
             ? data.entry?.metadata?.customerSection === "agreement" ? "Signed Agreement saved to the Customer Agreement section." : "Signed copy saved to Signatures. The original document was preserved."
             : data.entry?.metadata?.derivativeType === "edited_copy"
               ? "Edited copy saved. The original document was preserved."
-              : data.entry?.metadata?.agreementSubmission?.status === "submitted" ? "Agreement submitted. The signed pack is in Signatures and potential inspection TODOs are in Inspection." : "New PDF version saved.",
+              : data.entry?.metadata?.agreementSubmission?.status === "submitted" ? "Agreement submitted. The signed agreement is available in Signatures." : "New PDF version saved.",
       );
     } catch (e) {
       setError(e.message);

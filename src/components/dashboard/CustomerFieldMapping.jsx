@@ -17,9 +17,8 @@ export function CustomerFieldMapping({api}) {
     {preview?.native && <details><summary>Native records to write</summary>
       <ul>
         {preview.native.estimates.map((e,i)=><li key={'estimate'+i}>Draft estimate: {e.title}{e.quotedTotal!=null && ` · Quoted $${e.quotedTotal.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}`}<ul>{e.lines.map((l,j)=><li key={j}>{l.quantity} {l.unit} · {l.description}{l.unitPrice!==null && ' · $'+l.unitPrice+' per '+l.unit}</li>)}</ul></li>)}
-        {preview.native.measurements.map((m,i)=><li key={'measurement'+i}>Measurement: {m.label} · {m.value} {m.unit} {m.location}</li>)}
         {preview.native.appointments.map((a,i)=><li key={'booking'+i}>Appointment: {a.title} · {a.startsAt}</li>)}
-        {preview.native.deposit && <li>Production handoff deposit amount: ${preview.native.deposit.amount}</li>}
+        {preview.native.deposit && <li>Project deposit amount: ${preview.native.deposit.amount}</li>}
         <li>Documents · Sales handoff.txt</li>
       </ul></details>}
     {error && <p role="alert">{error}</p>}

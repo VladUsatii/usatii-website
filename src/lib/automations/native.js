@@ -50,7 +50,7 @@ async function execute(config,{acl,run,operationId,simulation=false,decision,che
   if(config.action==='customer_find')return {leads:(await customers.listCustomers({q:String(config.query || ''),limit:100,includeGovernmentProjects:canViewGovernment})).map(publicRecord)};
   async function get(id,write=false) {const record=await access.getCustomerForActor(id,acl.user,{write});if(!record)throw problem('This customer lead is not available.',404);return record;}
   async function create(lead) {
-    const normalized=normalizeLead(lead);const record=await customers.createCustomer({...normalized,status:'Lead',jobType:normalized.jobType || 'Other',jobName:normalized.jobName || normalized.name,source:normalized.source || config.provider || 'Automation'},acl.user.id);return {...publicRecord(record),changedFields:[...Object.keys(normalized),'status']};
+    const normalized=normalizeLead(lead);const record=await customers.createCustomer({...normalized,status:'Lead',jobName:normalized.jobName || normalized.name,source:normalized.source || config.provider || 'Automation'},acl.user.id);return {...publicRecord(record),changedFields:[...Object.keys(normalized),'status']};
   }
   if(config.action==='customer_create')return create(config.lead);
   if(config.action==='customer_upsert') {

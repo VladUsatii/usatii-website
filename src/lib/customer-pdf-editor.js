@@ -1,10 +1,33 @@
 import { fitLibraryPdfText, LIBRARY_TEXT_LINE_HEIGHT } from "@/lib/library-pdf-text";
 import "server-only";
 import { PDFDocument, PDFDict, PDFName, PDFNumber, PDFString, StandardFonts, degrees, rgb } from "pdf-lib";
+import {
+  customerObjectKey,
+  deleteCustomerObject,
+  readCustomerObject,
+  writeCustomerObject,
+} from "@/lib/customer-r2";
+import { createEntry, replaceCustomerFileVersion } from "@/lib/customers-store";
+
+import { AGREEMENT_TEMPLATE_VERSION, isRepresentativeField, isAgreement } from "@/lib/agreement-signing-policy";
+
 const MAX_ANNOTATIONS = 300;
 const MAX_SIGNATURE_BYTES = 2 * 1024 * 1024;
 const MAX_SIGNATURE_DIMENSION = 4096;
 const MAX_SIGNATURE_PIXELS = 4_000_000;
+function pdfEntry(customer, entryId) {
+  const entry = customer?.entries?.find((item) => item.id === String(entryId));
+  if (!entry || entry.type !== "file")
+    throw Object.assign(new Error("PDF not found."), { code: "NOT_FOUND" });
+  if (!(
+    entry.mimeType === "application/pdf" ||
+    /\.pdf$/i.test(entry.name || entry.title || "")
+  ))
+    throw Object.assign(new Error("Only PDF files can be edited."), {
+      code: "VALIDATION",
+    });
+  return entry;
+}
 function unit(value, fallback = 0) {
   const number = Number(value);
   return Number.isFinite(number) ? Math.max(0, Math.min(1, number)) : fallback;
@@ -51,6 +74,52 @@ function rotatedOffset(x, y, dx, dy, rotation) {
   if (rotation === 180) return { x: x - dx, y: y - dy };
   if (rotation === 270) return { x: x + dy, y: y - dx };
   return { x: x + dx, y: y + dy };
+}
+function versions(entry) {
+  const stored = Array.isArray(entry.metadata?.pdfVersions)
+    ? entry.metadata.pdfVersions
+    : [];
+  if (stored.length) return stored;
+  return [
+    {
+      id: "original",
+      storageKey: entry.storageKey,
+      sizeBytes: entry.sizeBytes,
+      createdAt: entry.createdAt,
+      label: "Original upload",
+      actorEmail: "",
+    },
+  ];
+}
+export function pdfEditorState(customer, entryId) {
+  const entry = pdfEntry(customer, entryId);
+  const history = versions(entry);
+  return {
+    customer: {
+      id: customer.id,
+      name: customer.name,
+      jobName: customer.jobName,
+    },
+    entry: {
+      id: entry.id,
+      name: entry.name || entry.title,
+      kind: entry.kind || "",
+      customerSection: entry.metadata?.customerSection || "",
+      sourceDocumentKind: entry.metadata?.sourceDocumentKind || "",
+      formFields: Array.isArray(entry.metadata?.formFields) ? entry.metadata.formFields : [],
+      submitted: entry.metadata?.agreementSubmission?.status === "submitted" || (isAgreement(entry) && Number(entry.metadata?.signatureCount)>0),
+      templateVersion: entry.metadata?.templateVersion || "",
+      generatedAt: entry.metadata?.generatedAt || entry.createdAt || "",
+      sizeBytes: entry.sizeBytes,
+      updatedAt: entry.updatedAt,
+      draftAnnotations: entry.metadata?.pdfDraft?.annotations || [],
+      currentVersionId:
+        entry.metadata?.pdfCurrentVersionId || history.at(-1)?.id || "original",
+    },
+    originalVersionId: history[0]?.id || "original",
+    supportedOperations: entry.kind === "proposal" || (isAgreement(entry) && (entry.metadata?.agreementSubmission?.status === "submitted" || Number(entry.metadata?.signatureCount)>0)) ? ["view","download","share"] : isAgreement(entry) ? ["view","download","guided_complete","save_draft","submit_signed_document"] : entry.kind === "coc" ? (entry.metadata?.sourceDocumentEntryId ? ["view","download","share"] : ["view","download","share","guided_complete","submit_signed_document"]) : ["view", "download", "share", "annotate_text", "annotate_typed_signature", "annotate_drawn_signature", "annotate_initials", "guided_complete", "submit_signed_document", "save_version", "restore_version"],
+    versions: history.map(({ storageKey, ...version }) => version),
+  };
 }
 export async function applyPdfAnnotations(source, annotations = [], { drawSignature, useCropBox = Boolean(drawSignature), flushText = false, allowRectangles = false } = {}) {
   if (
@@ -125,7 +194,7 @@ export async function applyPdfAnnotations(source, annotations = [], { drawSignat
         { Type: "XObject", Subtype: "Form", BBox: [0, 0, rect[2] - rect[0], rect[3] - rect[1]], Resources: {} },
       );
       page.node.addAnnot(document.context.register(document.context.obj({
-        Type: "Annot", Subtype: "Stamp", Name: "RebuilditCheckmark", Contents: PDFString.of("REBUILDIT checkmark"), Rect: rect, F: 4,
+        Type: "Annot", Subtype: "Stamp", Name: "USATIICheckmark", Contents: PDFString.of("USATII checkmark"), Rect: rect, F: 4,
         AP: { N: document.context.register(appearance) },
       })));
       renderedCount += 1;
@@ -260,4 +329,227 @@ export async function applyPdfAnnotations(source, annotations = [], { drawSignat
       code: "VALIDATION",
     });
   return new Uint8Array(await document.save());
+}
+
+export async function saveCustomerAgreementDraft({ customer, entryId, annotations, baseVersionId, actor }) {
+  const entry = pdfEntry(customer, entryId);
+  const fail = (message, code = "VALIDATION") => { throw Object.assign(new Error(message), { code }); };
+  if (!isAgreement(entry)) fail("Draft saves are available for Agreements.");
+  if (entry.metadata?.agreementSubmission?.status === "submitted" || Number(entry.metadata?.signatureCount)>0) fail("Signed Agreements cannot be edited.", "CONFLICT");
+  if (entry.metadata?.templateVersion !== AGREEMENT_TEMPLATE_VERSION) fail("Prepare this Agreement again from its Proposal.", "CONFLICT");
+  if (String(baseVersionId) !== String(entry.metadata?.pdfCurrentVersionId || "original")) fail("This Agreement changed. Reload before saving.", "CONFLICT");
+  if (!Array.isArray(annotations) || annotations.length > MAX_ANNOTATIONS) fail("Invalid draft fields.");
+  const fields = new Map((entry.metadata?.formFields || []).filter(field=>!isRepresentativeField(field)).map(field=>[field.id,field]));
+  const seen = new Set();
+  const normalized = annotations.map(annotation=>{
+    const field = fields.get(annotation.fieldId);
+    if (!field || seen.has(field.id) || !String(annotation.value || "").trim()) fail("Invalid or repeated draft field.");
+    seen.add(field.id);
+    const signature = ["signature", "initials"].includes(field.type);
+    if (!(signature ? ["drawn-signature","typed-signature"].includes(annotation.type) : annotation.type === "text")) fail("Invalid draft field type.");
+    return { ...annotation, fieldId: field.id, fieldType: field.type, pageIndex: field.pageIndex, x: field.x, y: field.y, width: field.width, height: field.height, fontSize: field.fontSize || 12 };
+  });
+  const baseStorageKey = entry.metadata?.pdfDraft?.baseStorageKey || entry.storageKey;
+  const source = await readCustomerObject(baseStorageKey);
+  const bytes = normalized.length ? await applyPdfAnnotations(source, normalized) : source;
+  const versionId = crypto.randomUUID(), now = new Date().toISOString();
+  const storageKey = customerObjectKey({ customerId: customer.id, fileId: `draft-${versionId}`, fileName: "agreement-draft.pdf" });
+  const metadata = { ...entry.metadata, pdfCurrentVersionId: versionId, pdfDraft: { baseStorageKey, annotations: normalized }, pdfVersions: [...versions(entry), { id: versionId, storageKey, sizeBytes: bytes.length, createdAt: now, label: "Saved Agreement draft", actorEmail: actor.email || "" }] };
+  await writeCustomerObject(storageKey, bytes, { contentType: "application/pdf" });
+  try {
+    const updated = await replaceCustomerFileVersion(customer.id, entry.id, { expectedStorageKey: entry.storageKey, storageKey, sizeBytes: bytes.length, metadata }, actor.id);
+    if (!updated) fail("Agreement not found.", "NOT_FOUND");
+    return updated;
+  } catch(error) {
+    if (["CONFLICT","NOT_FOUND"].includes(error.code)) await deleteCustomerObject(storageKey).catch(()=>{});
+    throw error;
+  }
+}
+
+export async function saveCustomerPdfVersion({
+  customer,
+  entryId,
+  annotations,
+  baseVersionId,
+  actor,
+  guided = false,
+}) {
+  const source = pdfEntry(customer, entryId);
+  if(source.kind === "proposal") throw Object.assign(new Error("Proposals do not require signatures. Convert the Proposal to an Agreement first."),{code:"VALIDATION"});
+  if(isAgreement(source)) return (await import("@/lib/customer-agreement-submission")).submitCustomerAgreement({customer,entry:source,annotations,baseVersionId,actor});
+  if (source.kind === "coc") throw Object.assign(new Error("Certificates are immutable."), { code: "CONFLICT" });
+  const entry = source,
+    normalizedAnnotations = guided ? validateGuidedAnnotations(entry, annotations) : annotations,
+    currentId =
+      entry.metadata?.pdfCurrentVersionId ||
+      versions(entry).at(-1)?.id ||
+      "original";
+  if (String(baseVersionId) !== String(currentId))
+    throw Object.assign(
+      new Error("This PDF changed in another window. Reload before saving."),
+      { code: "CONFLICT" },
+    );
+  const bytes = await applyPdfAnnotations(
+    await readCustomerObject(entry.storageKey),
+    normalizedAnnotations,
+    ),
+    versionId = crypto.randomUUID(),
+    storageKey = customerObjectKey({
+      customerId: customer.id,
+      fileName: `${(entry.name || "document").replace(/\.pdf$/i, "")}-edited.pdf`,
+      fileId: `pdf-${versionId}`,
+    }),
+    now = new Date().toISOString(),
+    history = versions(entry),
+    version = {
+      id: versionId,
+      storageKey,
+      sizeBytes: bytes.length,
+      createdAt: now,
+      label: `Added ${normalizedAnnotations.length} field${normalizedAnnotations.length === 1 ? "" : "s"}`,
+      actorEmail: actor.email || "",
+    },
+    addedSignatureCount=normalizedAnnotations.filter((annotation)=>["typed-signature","drawn-signature"].includes(annotation?.type)).length,
+    sourceEntryId = String(entry.metadata?.sourceDocumentEntryId || entry.id),
+    signingAgreement = addedSignatureCount > 0 && (entry.kind === "agreement" || entry.metadata?.customerSection === "agreement"),
+    metadata = {
+      ...entry.metadata,
+      pdfCurrentVersionId: versionId,
+      pdfVersions: [...history, version],
+      sourceDocumentEntryId: sourceEntryId,
+      sourceDocumentKind: entry.metadata?.sourceDocumentKind || entry.kind,
+      ...(addedSignatureCount?{signatureCount:Number(entry.metadata?.signatureCount||0)+addedSignatureCount,signatureStatus:"signed",signedAt:now,signedBy:actor.email||actor.name||"USATII user"}:{}),
+    };
+  await writeCustomerObject(storageKey, bytes, {
+    contentType: "application/pdf",
+  });
+  try {
+    if (!entry.metadata?.sourceDocumentEntryId) {
+      const signed = addedSignatureCount > 0;
+      const created = await createEntry(customer.id, {
+        type: "file",
+        name: `${(entry.name || "document.pdf").replace(/\.pdf$/i, "")}-${signed ? "signed" : "edited"}.pdf`,
+        title: `${entry.title || entry.name || "Document"} — ${signed ? "Signed copy" : "Edited copy"}`,
+        kind: entry.kind === "coc" ? "coc" : signingAgreement ? "agreement" : signed ? "signatures" : entry.kind,
+        mimeType: "application/pdf",
+        sizeBytes: bytes.length,
+        storageKey,
+        status: signed ? "Signed" : entry.status,
+        metadata: {
+          ...metadata,
+          customerSection: entry.kind === "coc" ? "coc" : signingAgreement ? "agreement" : signed ? "signatures" : (entry.metadata?.customerSection || entry.kind),
+          derivativeType: signed ? "signed_copy" : "edited_copy",
+          sourceDocumentTitle: entry.title || entry.name || "Document",
+        },
+      }, actor.id, {trustedDocument:true});
+      return created;
+    }
+    const updated = await replaceCustomerFileVersion(
+      customer.id,
+      entry.id,
+      {
+        expectedStorageKey: entry.storageKey,
+        storageKey,
+        sizeBytes: bytes.length,
+        metadata,
+      },
+      actor.id,
+    );
+    if (!updated)
+      throw Object.assign(new Error("PDF not found."), { code: "NOT_FOUND" });
+    return updated;
+  } catch (error) {
+    if (["CONFLICT", "NOT_FOUND"].includes(error?.code))
+      await deleteCustomerObject(storageKey).catch(() => {});
+    throw error;
+  }
+}
+
+function validateGuidedAnnotations(entry, annotations) {
+  const fields = Array.isArray(entry.metadata?.formFields) ? entry.metadata.formFields : [];
+  if (!fields.length) throw Object.assign(new Error("This document has no guided fields."), { code: "VALIDATION" });
+  const fieldMap = new Map(fields.map((field) => [String(field.id || ""), field]));
+  const seen = new Set();
+  const normalized = (Array.isArray(annotations) ? annotations : []).map((annotation) => {
+    const fieldId = String(annotation?.fieldId || "");
+    const field = fieldMap.get(fieldId);
+    if (!field || seen.has(fieldId)) throw Object.assign(new Error("A guided field is missing, duplicated, or no longer available."), { code: "VALIDATION" });
+    seen.add(fieldId);
+    const fieldType = String(field.type || "text");
+    const annotationType = String(annotation.type || "");
+    const valid = fieldType === "text" ? annotationType === "text" : ["signature", "initials"].includes(fieldType) && ["typed-signature", "drawn-signature"].includes(annotationType);
+    if (!valid || (annotation.fieldType && String(annotation.fieldType) !== fieldType)) throw Object.assign(new Error(`Complete “${field.label || fieldId}” with the required field type.`), { code: "VALIDATION" });
+    return { ...annotation, fieldId, fieldType, pageIndex: Number(field.pageIndex), x: Number(field.x), y: Number(field.y), width: Number(field.width), height: Number(field.height), fontSize: Number(field.fontSize || annotation.fontSize || 12) };
+  });
+  const missing = fields.filter((field) => field.required !== false && !seen.has(String(field.id || "")));
+  if (missing.length) throw Object.assign(new Error(`Complete required field: ${missing[0].label || missing[0].id}.`), { code: "VALIDATION" });
+  return normalized;
+}
+export async function restoreCustomerPdfVersion({
+  customer,
+  entryId,
+  versionId,
+  baseVersionId,
+  actor,
+}) {
+  const entry = pdfEntry(customer, entryId);
+  if(isAgreement(entry) || entry.kind === "proposal") throw Object.assign(new Error("Prepare a new document from the Proposal instead of restoring this document."),{code:"CONFLICT"});
+  if(entry.kind === "coc") throw Object.assign(new Error("Archived certificates are read-only."),{code:"CONFLICT"});
+  const history = versions(entry),
+    currentId =
+      entry.metadata?.pdfCurrentVersionId || history.at(-1)?.id || "original";
+  if (String(baseVersionId) !== String(currentId))
+    throw Object.assign(
+      new Error("This PDF changed in another window. Reload before restoring."),
+      { code: "CONFLICT" },
+    );
+  const source = history.find((version) => version.id === String(versionId));
+  if (!source)
+    throw Object.assign(new Error("PDF version not found."), {
+      code: "NOT_FOUND",
+    });
+  const bytes = await readCustomerObject(source.storageKey),
+    newId = crypto.randomUUID(),
+    storageKey = customerObjectKey({
+      customerId: customer.id,
+      fileName: `${(entry.name || "document").replace(/\.pdf$/i, "")}-restored.pdf`,
+      fileId: `pdf-${newId}`,
+    }),
+    now = new Date().toISOString(),
+    restored = {
+      id: newId,
+      storageKey,
+      sizeBytes: bytes.length,
+      createdAt: now,
+      label: `Restored ${source.label || "earlier version"}`,
+      actorEmail: actor.email || "",
+    },
+    metadata = {
+      ...entry.metadata,
+      pdfCurrentVersionId: newId,
+      pdfVersions: [...history, restored],
+    };
+  await writeCustomerObject(storageKey, bytes, {
+    contentType: "application/pdf",
+  });
+  try {
+    const updated = await replaceCustomerFileVersion(
+      customer.id,
+      entry.id,
+      {
+        expectedStorageKey: entry.storageKey,
+        storageKey,
+        sizeBytes: bytes.length,
+        metadata,
+      },
+      actor.id,
+    );
+    if (!updated)
+      throw Object.assign(new Error("PDF not found."), { code: "NOT_FOUND" });
+    return updated;
+  } catch (error) {
+    if (["CONFLICT", "NOT_FOUND"].includes(error?.code))
+      await deleteCustomerObject(storageKey).catch(() => {});
+    throw error;
+  }
 }

@@ -498,7 +498,7 @@ const TRANSACTION_WORKSPACES = {
   },
   purchaseOrders: {
     title: "Purchase Orders",
-    body: "Material and subcontractor purchase orders, vendor context, open commitments, and job mapping.",
+    body: "Hardware and software purchase orders, vendor context, open commitments, and job mapping.",
     entityTypes: ["PurchaseOrder"],
   },
   payments: {
@@ -744,7 +744,7 @@ function ConnectionPanel({ snapshot, busyAction, onAction }) {
               {connected ? connection.companyName || "Connected QuickBooks company" : "Connect QuickBooks Online"}
             </h3>
             <p className="mt-2 max-w-3xl text-sm text-slate-600">
-              QuickBooks remains the ledger of record. REBUILDIT stores review status, mappings, evidence, and approval state around mirrored ledger objects.
+              QuickBooks remains the ledger of record. USATII stores review status, mappings, evidence, and approval state around mirrored ledger objects.
             </p>
           </div>
           <Pill tone={statusTone(connection?.status || "not_connected")}>{connected ? "Connected" : "Not connected"}</Pill>
@@ -3991,12 +3991,12 @@ function ClassesLocationsPanel({ lineCoverage = {}, booksConfiguration = {} }) {
       <TrackingDimensionUsagePanel
         dimensionType="Class"
         title="Classes"
-        body="Map QuickBooks classes to divisions, crews, service lines, and project categories for line-level job-cost attribution."
+        body="Map QuickBooks classes to teams, product lines and project categories for project costing."
       />
       <TrackingDimensionUsagePanel
         dimensionType="Department"
         title="Departments / Locations"
-        body="Review QuickBooks locations and departments used for branch, crew, operating unit, and segmentation reporting."
+        body="Review QuickBooks locations and departments used for office, team and business unit reporting."
       />
     </div>
   );
@@ -4453,7 +4453,7 @@ function TransactionDetailPanel({ detail, loading, section, onReview, onAddNote,
 
       {section === "Job link" && <section>
             <h4 className="text-lg font-semibold text-slate-950">Job Link</h4>
-            <p className="mt-1 text-sm text-slate-600">Store the confirmed REBUILDIT job/project id for job-costing and handoff. This does not write to QuickBooks.</p>
+            <p className="mt-1 text-sm text-slate-600">Store the confirmed USATII project ID for project costing and handoff. This does not write to QuickBooks.</p>
             <form
               className="mt-3 flex flex-wrap gap-2"
               onSubmit={async (event) => {
@@ -4487,7 +4487,7 @@ function TransactionDetailPanel({ detail, loading, section, onReview, onAddNote,
             <h4 className="text-lg font-semibold text-slate-950">Receipt Evidence</h4>
             <div className="mt-3 space-y-2">
               {detail.cardReceiptCheck && <p className="text-sm">Company card reconciliation · {detail.transaction?.receiptStatus==="attached"?"attached":detail.cardReceiptCheck.state}{detail.cardReceiptCheck.evidence && " · "+detail.cardReceiptCheck.evidence}</p>}
-              {detail.cardReceiptCheck?.sources?.map(source=>/^\d+$/.test(source.board)&&/^\d+$/.test(source.item)?<a key={source.key} className="block underline" href={`https://rebuildits-team.monday.com/boards/${source.board}/pulses/${source.item}`} target="_blank" rel="noreferrer">Review Monday receipt · {source.key}</a>:<p key={source.key}>{source.key}</p>)}
+              {detail.cardReceiptCheck?.sources?.map(source=><p key={source.key}>{source.key}</p>)}
               {detail.receipts?.length ? detail.receipts.map((receipt) => (
                 <div key={receipt.id} className="border-b border-slate-100 py-3 text-sm">
                   <div className="font-medium text-slate-900">{receipt.fileName}</div>
@@ -5238,8 +5238,8 @@ function SettingsPanel({ snapshot, busyAction, onAction }) {
           <h3 className="text-lg font-semibold text-slate-950">Mapping Workspaces</h3>
           <div className="mt-4 space-y-3 text-sm text-slate-700">
             <p className="border border-slate-200 p-3">Chart of accounts to job-cost categories</p>
-            <p className="border border-slate-200 p-3">Customers and projects to REBUILDIT jobs</p>
-            <p className="border border-slate-200 p-3">Classes to divisions, crews, and service lines</p>
+            <p className="border border-slate-200 p-3">Customers and projects to USATII projects</p>
+            <p className="border border-slate-200 p-3">Classes to teams and product lines</p>
             <p className="border border-slate-200 p-3">Departments/locations to operating branches</p>
           </div>
         </section>
@@ -5284,7 +5284,7 @@ function MonthCloseControls({ closeControls = {}, blockers = {}, busyAction, onA
         <div>
           <h3 className="text-lg font-semibold text-slate-950">Month Close Controls</h3>
           <p className="mt-1 text-sm text-slate-600">
-            Local close periods protect reviewed months inside REBUILDIT. They do not close periods inside QuickBooks.
+            Local close periods protect reviewed months inside USATII. They do not close periods inside QuickBooks.
           </p>
         </div>
         <Pill tone={closeControls.pendingWritebacksInClosedPeriods ? statusTone("failed") : statusTone("completed")}>

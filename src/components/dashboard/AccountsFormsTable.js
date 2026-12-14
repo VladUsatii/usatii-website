@@ -41,10 +41,10 @@ export function AccountsFormsTable({ forms = [], appLeads = [], capabilities = {
         id: `app-lead-${lead.id}`,
         kind: "app_lead",
         summary: lead.jobName || lead.name,
-        pagePath: "REBUILDIT App",
+        pagePath: "USATII App",
         status: lead.status,
         timestamp: lead.createdAt,
-        detail: { name: lead.name, email: lead.email, phone: lead.phone, customerType: lead.jobTypes?.join(", ") || lead.jobType, message: lead.details || lead.description },
+        detail: { name: lead.name, email: lead.email, phone: lead.phone, message: lead.details || lead.description },
         appLead: lead,
       })),
     ];

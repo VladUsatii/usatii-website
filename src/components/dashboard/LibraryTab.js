@@ -133,8 +133,8 @@ function readFolderPreferences(storageKey) {
 }
 
 export function LibraryTab({ preferenceScope = "local", canWrite = true }) {
-  const storageKey = `rebuildit:library:folder-preferences:v1:${preferenceScope}`;
-  const locationKey = `rebuildit:library:location:v1:${preferenceScope}`;
+  const storageKey = `usatii:library:folder-preferences:v1:${preferenceScope}`;
+  const locationKey = `usatii:library:location:v1:${preferenceScope}`;
   const [restoredKey, setRestoredKey] = useState(null);
   const [openFileId, setOpenFileId] = useState(null);
   const [preferences, setPreferences] = useState({});

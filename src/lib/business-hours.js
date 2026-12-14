@@ -1,4 +1,4 @@
-import { fromZonedDateTime, shiftDateKey, zonedDateTime } from "./calendar-time";
+import { fromZonedDateTime, shiftDateKey, zonedDateTime } from "./calendar-time.js";
 
 export const BUSINESS_HOURS = Object.freeze({
   0: { label: "Closed", closed: true },

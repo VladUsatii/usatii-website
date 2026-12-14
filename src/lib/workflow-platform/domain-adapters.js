@@ -30,7 +30,7 @@ export function getWorkFlowDomainAdapter(domainType) { return WORK_FLOW_DOMAIN_A
 
 export function validateWorkFlowDomainBinding({ domainType, fieldId, writeMode = "read_only", writeCommand = null } = {}) {
   const definition = getWorkFlowDomainAdapter(domainType);
-  if (!definition) throw Object.assign(new Error("Unknown Rebuildit domain adapter."), { code: "VALIDATION_FAILED", status: 400 });
+  if (!definition) throw Object.assign(new Error("Unknown USATII domain adapter."), { code: "VALIDATION_FAILED", status: 400 });
   const valueType = definition.fields[fieldId];
   if (!valueType) throw Object.assign(new Error("Domain field is not exposed by this adapter."), { code: "VALIDATION_FAILED", status: 400 });
   if (writeMode === "command" && !definition.commands.includes(writeCommand)) throw Object.assign(new Error("Domain command is not allowed by this adapter."), { code: "VALIDATION_FAILED", status: 400 });
@@ -39,7 +39,7 @@ export function validateWorkFlowDomainBinding({ domainType, fieldId, writeMode =
 }
 
 export function listWorkFlowDomainAdapterContracts() {
-  return Object.entries(WORK_FLOW_DOMAIN_ADAPTERS).map(([domainType, definition]) => ({ domainType, label: definition.label, pageId: WORK_FLOW_DOMAIN_PAGE[domainType], identityField: definition.identityField, fields: definition.fields, commands: definition.commands, sensitiveFields: definition.sensitiveFields, defaultFreshnessSeconds: definition.defaultFreshnessSeconds }));
+  return Object.entries(WORK_FLOW_DOMAIN_ADAPTERS).filter(([domainType]) => domainType !== "measurement").map(([domainType, definition]) => ({ domainType, label: definition.label, pageId: WORK_FLOW_DOMAIN_PAGE[domainType], identityField: definition.identityField, fields: definition.fields, commands: definition.commands, sensitiveFields: definition.sensitiveFields, defaultFreshnessSeconds: definition.defaultFreshnessSeconds }));
 }
 
 export function listAuthorizedWorkFlowDomainAdapterContracts(capabilities, { action = "view" } = {}) {

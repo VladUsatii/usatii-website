@@ -6,13 +6,11 @@ import { useEffect, useState } from "react";
 import { ChevronDown, Plus, Upload } from "lucide-react";
 
 const brands = {
-  "Home Depot":"homedepot.com", "ABC Supply":"abcsupply.com", "Lowe’s":"lowes.com",
-  "BCI":"", "Marble Palace":"marblepalaceinc.com", "Floor & Decor":"flooranddecor.com",
-  "Visa Flooring":"", "Sherwin-Williams":"sherwin-williams.com", "Fabuwood":"fabuwood.com"
+  Microsoft: "", Apple: "", Dell: "", Cisco: "", Ubiquiti: "", Lenovo: ""
 };
 const endpoint = "/api/dashboard/catalog/integrations";
 const button = "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50";
-const sample = "sku,name,cost,unit,category\nSAMPLE-1,Example tile carton,60,carton,Flooring\n";
+const sample = "sku,name,cost,unit,category\nSAMPLE-1,Software license,60,seat,Licenses\n";
 
 async function request(body) {
   const response = await fetch(endpoint, body ? {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)} : {cache:"no-store"});

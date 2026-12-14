@@ -1,7 +1,7 @@
 export const estimateVisibilityFields = {
   detailedPricing: "Detailed pricing",
   unitPrice: "Detailed unit price",
-  measurements: "Detailed measurements",
+  measurements: "Quantities and units",
   optionTotal: "Option total",
   totalSection: "Total section",
   lineItemPricing: "Pricing in the line item editor",

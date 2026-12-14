@@ -1305,7 +1305,7 @@ export default function AdvertisingCourse({ initialCompleted = false }) {
     if (typeof window === "undefined") return;
 
     const shareUrl = `${window.location.origin}${REFERRAL_LINK_PATH}`;
-    const shareText = "I finished USATII's Advertising 101 course. This is a clean walkthrough of Search, Meta, organic social, SEO, and tracking.";
+    const shareText = "I finished USATII's Advertising 101 course. This is a clean walkthrough of Search, Meta, organic social, and tracking.";
 
     if (navigator.share) {
       try {

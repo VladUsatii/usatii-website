@@ -356,7 +356,7 @@ export const WEBSITE_PAGE_DATA = {
     heroIntro:
       "Your website should be the front door to your operating system, not a brochure. We design contractor websites that push qualified leads into clear next steps.",
     proofPoints: [
-      "Service pages structured for trade-intent SEO",
+      "Service pages that help customers choose the right trade and request an estimate",
       "Fast lead forms mapped to estimate workflows",
       "Call, text, and booking CTAs tied to routing logic",
     ],

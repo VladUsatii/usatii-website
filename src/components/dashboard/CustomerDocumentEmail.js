@@ -6,7 +6,7 @@ export function CustomerDocumentEmail({ customer, documents, channel = "email", 
   const [entryId, setEntryId] = useState(String(documents[0]?.id || ""));
   const [to, setTo] = useState((channel === "sms" ? customer.phone : customer.email) || "");
   const [subject, setSubject] = useState(`${documents[0]?.title || documents[0]?.name || "Document"} · ${customer.jobName || customer.name}`);
-  const [message, setMessage] = useState(channel === "sms" ? "REBUILDIT: Please review your PDF." : `Hi ${customer.name || "there"},\n\nPlease find the attached document for your review.\n\nThank you,\nREBUILDIT`);
+  const [message, setMessage] = useState(channel === "sms" ? "USATII: Please review your PDF." : `Hi ${customer.name || "there"},\n\nPlease find the attached document for your review.\n\nThank you,\nUSATII`);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [sent, setSent] = useState(false);
   const [inboxes, setInboxes] = useState([]), [inboxId, setInboxId] = useState("");
   useEffect(()=>{ if(channel!=="sms")return;let cancelled=false;fetch(`/api/dashboard/customers/${encodeURIComponent(customer.id)}/files/${encodeURIComponent(documents[0].id)}/delivery`,{cache:"no-store"}).then(async response=>{const data=await response.json();if(!response.ok)throw Error(data.error);return data;}).then(data=>{if(!cancelled){setInboxes(data.inboxes || []);setInboxId(data.inboxes?.[0]?.id || "");}}).catch(error=>{if(!cancelled)setError(error.message);});return ()=>{cancelled=true;};},[channel,customer.id,documents]);
@@ -28,7 +28,7 @@ export function CustomerDocumentEmail({ customer, documents, channel = "email", 
 }
 
 export function customerEmailDocuments(customer, section) {
-  const kind = ({ Documents: "job_document", Presentations: "presentation", Proposal: "proposal", Agreement: "agreement", Inspection: "inspection", Signatures: "signatures", COC: "coc" })[section];
+  const kind = ({ Documents: "job_document", Presentations: "presentation", Proposal: "proposal", Agreement: "agreement", Signatures: "signatures" })[section];
   if (!kind) return null;
   return (customer.entries || []).filter(entry=>entry.type === "file" && entry.status !== "Archived" && entry.metadata?.archived !== true && (entry.mimeType === "application/pdf" || /\.pdf$/i.test(entry.name || "")) && !["estimate_attachment", "estimate_line_attachment"].includes(entry.metadata?.source) && (entry.kind === kind || entry.metadata?.customerSection === section.toLowerCase() || section === "Signatures" && Number(entry.metadata?.signatureCount)>0)).sort((a,b)=>String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || "")));
 }

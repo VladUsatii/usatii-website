@@ -3,6 +3,8 @@ const nextConfig = {
   devIndicators: false,
   serverExternalPackages: ['playwright', '@ffmpeg-installer/ffmpeg'],
   outputFileTracingIncludes: {
+    '/api/ai/**': ['./public/templates/usatii-agreement/logo.png', './public/fonts/OpenSans-*.ttf'],
+    '/api/dashboard/customers/*/entries/*/{proposal,agreement}': ['./public/templates/usatii-agreement/**/*', './public/fonts/OpenSans-*.ttf'],
     '/api/**/automations/**': ['./src/lib/automations/runtime/**/*', './node_modules/@jitl/**/*', './node_modules/quickjs-emscripten-core/**/*', './node_modules/@bjorn3/browser_wasi_shim/**/*'],
     '/api/site-search': ['./src/app/**/page.js', './src/app/**/page.jsx', './public/case-studies/*.md'],
   },

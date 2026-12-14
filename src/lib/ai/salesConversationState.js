@@ -96,8 +96,6 @@ const ARTIFACT_PATTERNS=[
   ["estimate",/\b(?:estimates?|quotes?|pricing|price\s+out)\b/i],
   ["proposal",/\bproposal\b/i],
   ["agreement",/\b(?:agreement|contract)\b/i],
-  ["inspection_export",/\b(?:export|save|add|create)\b[^.!?\n]{0,50}\binspection\b/i],
-  ["inspection",/\binspection(?:s)?\b/i],
   ["appointment",/\b(?:appointment|schedule|consultation|meeting)\b/i],
   ["signature",/\b(?:signature|signing|signed\s+copy)\b/i],
 ];
@@ -108,7 +106,7 @@ function requestedArtifacts(value=""){
     if(!match)return false;
     return !/\b(?:no|not|without|skip|don['’]?t|do not)\b[^.!?]{0,30}$/i.test(segment.slice(0,match.index));
   })).map(([artifact])=>artifact);
-  return found.filter((artifact)=>!(artifact==="estimate"&&found.includes("estimate_save"))&&!(artifact==="inspection"&&found.includes("inspection_export")));
+  return found.filter((artifact)=>!(artifact==="estimate"&&found.includes("estimate_save")));
 }
 
 function parseBudget(value=""){
@@ -171,7 +169,6 @@ export function updateSalesConversationStateFromTool(state={},toolName="",result
         id:cleanText(customer.id,160),
         name:cleanText(customer.name,180),
         jobName:cleanText(customer.jobName,180),
-        jobType:cleanText(customer.jobType,80),
         address:cleanText(customer.address,300),
         status:cleanText(customer.status,80),
       }))};
@@ -193,7 +190,6 @@ export function updateSalesConversationStateFromTool(state={},toolName="",result
         id:cleanText(customer.id,160),
         name:cleanText(customer.name,180),
         jobName:cleanText(customer.jobName,180),
-        jobType:cleanText(customer.jobType,80),
         email:cleanText(customer.email,320),
         phone:cleanText(customer.phone,80),
         selectedAt:new Date().toISOString(),
@@ -208,8 +204,6 @@ export function updateSalesConversationStateFromTool(state={},toolName="",result
     propose_customer_estimate_set:"estimate_save",
     propose_customer_proposal:"proposal",
     propose_customer_agreement:"agreement",
-    assess_customer_inspection_needs:"inspection",
-    propose_customer_inspection:"inspection",
     propose_customer_appointment:"appointment",
     propose_customer_appointment_update:"appointment",
     propose_customer_signature_request:"signature",
@@ -219,7 +213,6 @@ export function updateSalesConversationStateFromTool(state={},toolName="",result
     const intent=current.salesIntent&&typeof current.salesIntent==="object"?current.salesIntent:{};
     const fulfilledArtifacts={...(intent.fulfilledArtifacts||{}),[artifact]:new Date().toISOString()};
     if(["propose_customer_estimate","propose_customer_estimate_set"].includes(toolName))fulfilledArtifacts.estimate=fulfilledArtifacts[artifact];
-    if(toolName==="propose_customer_inspection")fulfilledArtifacts.inspection_export=fulfilledArtifacts[artifact];
     return {...current,salesIntent:{...intent,fulfilledArtifacts}};
   }
   return current;
@@ -230,7 +223,7 @@ export function salesConversationStateContext(state={}){
   const choices=Array.isArray(state?.pendingCustomerChoices)?state.pendingCustomerChoices:[];
   const parts=[];
   if(selected?.id)parts.push(`Authoritative selected Customer: ${selected.name||"Customer"} (${selected.jobName||"job"}). Internal record id for tool calls only: ${selected.id}. Do not expose the id in prose.`);
-  if(choices.length)parts.push(`Pending Customer choices:\n${choices.map((choice,index)=>`${index+1}. ${choice.name} — ${choice.jobName||choice.jobType||choice.address||"saved Customer"}`).join("\n")}`);
+  if(choices.length)parts.push(`Pending Customer choices:\n${choices.map((choice,index)=>`${index+1}. ${choice.name} — ${choice.jobName||choice.address||"saved Customer"}`).join("\n")}`);
   if(state?.resolvedChoice)parts.push(`The user's latest numbered reply already resolved choice ${state.resolvedChoice.index}: ${state.resolvedChoice.label}. Read and use that Customer now; never ask for the selection again.`);
   const intent=state?.salesIntent;
   if(intent?.requestedArtifacts?.length){

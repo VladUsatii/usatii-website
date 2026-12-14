@@ -59,7 +59,7 @@ export function DialerModal({
         <p className="text-xl font-semibold text-slate-900">{phone || "No phone number"}</p>
         {callerIdLabel ? (
           <p className="text-sm text-slate-600">
-            Calling from Rebuildit: <span className="font-semibold text-slate-900">{callerIdLabel}</span>
+            Calling from USATII: <span className="font-semibold text-slate-900">{callerIdLabel}</span>
           </p>
         ) : null}
 
