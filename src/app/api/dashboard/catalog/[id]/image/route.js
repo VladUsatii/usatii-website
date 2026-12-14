@@ -1,3 +1,4 @@
+import { catalogPictureBytes } from "@/lib/catalog-picture";
 import { withPageAcl } from "@/lib/dashboard-acl-guard";
 import { NextResponse } from "next/server";
 import sharp from "sharp";
@@ -20,6 +21,10 @@ async function aclOriginalGET(_request,{params}){
   const actor=await customerActor();
   if(!actor)return NextResponse.json({error:"Unauthorized"},{status:401});
   const {id}=await params,item=await getCatalogProductImage(id),url=safeRemoteUrl(item?.imageUrl);
+  const picture = catalogPictureBytes(item?.imageUrl);
+  if (picture) return new NextResponse(picture, {headers: {
+    "Content-Type": "image/webp", "Cache-Control": "private, no-cache", "X-Content-Type-Options": "nosniff",
+  }});
   if(!url)return NextResponse.json({error:"Product image not found."},{status:404});
   try{
     const source=await fetch(url,{next:{revalidate:86400},signal:AbortSignal.timeout(10000)});

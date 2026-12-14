@@ -27,6 +27,6 @@ export default function CatalogImageInput({ imageUrl, file, onFileChange, onUrlC
       <input ref={input} type="file" accept={CATALOG_IMAGE_TYPES.join(",")} disabled={disabled} aria-label="Choose product picture" className="sr-only" onChange={event => { if (event.target.files?.length) choose(event.target.files); event.target.value = ""; }} />
     </div>
     {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
-    <details className="mt-2 text-xs text-slate-500"><summary className="cursor-pointer">Use an image link instead</summary><input aria-label="Image URL" type="url" value={imageUrl || ""} disabled={disabled} onChange={event => { onFileChange(null); onUrlChange(event.target.value); }} className="mt-2 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm" /></details>
+    <details className="mt-2 text-xs text-slate-500"><summary className="cursor-pointer">Use an image link instead</summary><input aria-label="Image URL" type="url" value={imageUrl?.startsWith("/api/dashboard/catalog/") ? "" : imageUrl || ""} disabled={disabled} onChange={event => { onFileChange(null); onUrlChange(event.target.value); }} className="mt-2 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm" /></details>
   </section>;
 }

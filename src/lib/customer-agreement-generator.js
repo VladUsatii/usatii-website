@@ -1,3 +1,4 @@
+import { catalogPictureBytes, catalogPicturePath } from "@/lib/catalog-picture";
 import "server-only";
 import { buildAgreementPdf } from "@/lib/agreement-pdf";
 import { createGeneratedAgreementEntry, createGeneratedProposalEntry, getCustomer, replaceCustomerFileVersion } from "@/lib/customers-store";
@@ -23,7 +24,18 @@ async function documentAssets(customer,estimate,{includeAttachments=true}={}){
     return entry;
   }).filter(entry=>entry.mimeType==="application/pdf"||/\.pdf$/i.test(entry.name||""));
   const attachments=await Promise.all(attachmentEntries.map(async(entry)=>({id:entry.id,name:entry.name||entry.title,kind:entry.metadata?.agreementDocumentKind||(/warrant|manufacturer|product[- ]?spec/i.test(entry.name||entry.title||"")?"warranty":"exhibit"),formFields:entry.metadata?.formFields||[],bytes:await readCustomerObject(entry.storageKey)})));
-  const productImages=(await Promise.all(lineItems.map(async(line,index)=>{let imageUrl=line.imageUrl||"";if(!imageUrl&&line.catalogProductId){try{imageUrl=(await getCatalogProductImage(line.catalogProductId))?.imageUrl||"";}catch{imageUrl="";}}const bytes=await readRemoteProductImage(imageUrl);return bytes?{index,lineId:line.id||"",bytes}:null;}))).filter(Boolean);
+  const productImages = (await Promise.all(lineItems.map(async (line, index) => {
+    let imageUrl = line.imageUrl || "";
+    let bytes;
+    if (line.catalogProductId && (!imageUrl || imageUrl === catalogPicturePath(line.catalogProductId))) {
+      try {
+        imageUrl = (await getCatalogProductImage(line.catalogProductId))?.imageUrl || "";
+        bytes = catalogPictureBytes(imageUrl);
+      } catch { return null; }
+    }
+    bytes ||= await readRemoteProductImage(imageUrl);
+    return bytes ? { index, lineId: line.id || "", bytes } : null;
+  }))).filter(Boolean);
   return {photoEntries,beforePhotos,attachmentEntries,attachments,productImages};
 }
 
