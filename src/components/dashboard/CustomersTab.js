@@ -1,5 +1,6 @@
 "use client";
 
+import CustomerVisionBoard from "./CustomerVisionBoard";
 import EstimatePayments from "./EstimatePayments";
 import { defaultStartSchedule, scheduleError } from "@/lib/payment-schedule";
 
@@ -117,6 +118,7 @@ const CUSTOMER_NAVIGATION = [
     items: [
       ["Presentations", Presentation],
       ["Estimates", ClipboardCheck],
+      ["Vision Board", Image],
       ["Invoices", FileText],
     ],
   },
@@ -1526,6 +1528,7 @@ function Detail({ customer, tab, onUpdate, assignees, canViewGovernmentProjects 
   if (tab === "Documents") return <CustomerDocumentSection customer={customer} section="documents" />;
   if (tab === "History") return <HistoryTab customer={customer} />;
   if (tab === "Presentations") return <CustomerDocumentSection customer={customer} section="presentations" />;
+  if (tab === "Vision Board") return <CustomerVisionBoard key={customer.id} customer={customer} onUpdate={onUpdate} />;
   if (tab === "Estimates") return <Estimates customer={customer} onUpdate={onUpdate} />;
   if (tab === "Invoices") return <InvoiceWorkspace customerId={String(customer.id)} />;
   if (["Proposal", "Agreement", "Signatures"].includes(tab)) return <CustomerDocumentSection customer={customer} section={tab.toLowerCase()} onUpdate={onUpdate} />;

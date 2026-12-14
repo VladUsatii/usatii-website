@@ -4,6 +4,7 @@ const nextConfig = {
   serverExternalPackages: ['playwright', '@ffmpeg-installer/ffmpeg'],
   outputFileTracingIncludes: {
     '/api/ai/**': ['./public/templates/usatii-agreement/logo.png', './public/fonts/OpenSans-*.ttf'],
+    '/api/dashboard/customers/*/vision-board': ['./public/nfc-tools.webp', './public/templates/usatii-agreement/logo.png', './public/fonts/OpenSans-*.ttf'],
     '/api/dashboard/catalog/*/image': ['./public/nfc-tools.webp'],
     '/api/dashboard/customers/*/entries/*/{proposal,agreement}': ['./public/nfc-tools.webp', './public/templates/usatii-agreement/**/*', './public/fonts/OpenSans-*.ttf'],
     '/api/**/automations/**': ['./src/lib/automations/runtime/**/*', './node_modules/@jitl/**/*', './node_modules/quickjs-emscripten-core/**/*', './node_modules/@bjorn3/browser_wasi_shim/**/*'],

@@ -13,6 +13,21 @@ const safeName=(value)=>String(value||"agreement").trim().replace(/[^a-z0-9]+/gi
 function safeRemoteImageUrl(value){try{const url=new URL(value),hostname=url.hostname.toLowerCase();if(url.protocol!=="https:"||hostname==="localhost"||hostname.endsWith(".local")||hostname==="0.0.0.0"||hostname==="::1"||/^127\./.test(hostname)||/^10\./.test(hostname)||/^192\.168\./.test(hostname)||/^169\.254\./.test(hostname)||/^172\.(1[6-9]|2\d|3[01])\./.test(hostname))return null;return url;}catch{return null;}}
 async function readRemoteProductImage(value){const url=safeRemoteImageUrl(value);if(!url)return null;try{const response=await fetch(url,{signal:AbortSignal.timeout(10000)}),declaredSize=Number(response.headers.get("content-length")||0),contentType=response.headers.get("content-type")||"";if(!response.ok||!contentType.startsWith("image/")||declaredSize>MAX_PRODUCT_IMAGE_BYTES)return null;const bytes=Buffer.from(await response.arrayBuffer());return bytes.length<=MAX_PRODUCT_IMAGE_BYTES?bytes:null;}catch{return null;}}
 
+export async function estimateProductImages(lineItems) {
+  return (await Promise.all(lineItems.map(async (line, index) => {
+    let imageUrl = line.imageUrl || "";
+    let bytes;
+    if (line.catalogProductId && (!imageUrl || imageUrl === catalogPicturePath(line.catalogProductId))) {
+      try {
+        imageUrl = (await getCatalogProductImage(line.catalogProductId))?.imageUrl || "";
+        bytes = catalogPictureBytes(imageUrl);
+      } catch { return null; }
+    }
+    bytes ||= await readRemoteProductImage(imageUrl);
+    return bytes ? { index, lineId: line.id || "", bytes } : null;
+  }))).filter(Boolean);
+}
+
 async function documentAssets(customer,estimate,{includeAttachments=true}={}){
   const photoEntries=(customer.entries||[]).filter((entry)=>entry.type==="file"&&entry.kind==="photo"&&(entry.metadata?.photoRole==="before"||entry.metadata?.source==="sales_expert"));
   const beforePhotos=await Promise.all(photoEntries.map(async(entry)=>({name:entry.name||entry.title,mimeType:entry.mimeType,bytes:await readCustomerObject(entry.storageKey)})));
@@ -25,18 +40,7 @@ async function documentAssets(customer,estimate,{includeAttachments=true}={}){
     return entry;
   }).filter(entry=>entry.mimeType==="application/pdf"||/\.pdf$/i.test(entry.name||""));
   const attachments=await Promise.all(attachmentEntries.map(async(entry)=>({id:entry.id,name:entry.name||entry.title,kind:entry.metadata?.agreementDocumentKind||(/warrant|manufacturer|product[- ]?spec/i.test(entry.name||entry.title||"")?"warranty":"exhibit"),formFields:entry.metadata?.formFields||[],bytes:await readCustomerObject(entry.storageKey)})));
-  const productImages = (await Promise.all(lineItems.map(async (line, index) => {
-    let imageUrl = line.imageUrl || "";
-    let bytes;
-    if (line.catalogProductId && (!imageUrl || imageUrl === catalogPicturePath(line.catalogProductId))) {
-      try {
-        imageUrl = (await getCatalogProductImage(line.catalogProductId))?.imageUrl || "";
-        bytes = catalogPictureBytes(imageUrl);
-      } catch { return null; }
-    }
-    bytes ||= await readRemoteProductImage(imageUrl);
-    return bytes ? { index, lineId: line.id || "", bytes } : null;
-  }))).filter(Boolean);
+  const productImages = await estimateProductImages(lineItems);
   return {photoEntries,beforePhotos,attachmentEntries,attachments,productImages};
 }
 

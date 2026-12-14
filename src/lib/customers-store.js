@@ -33,7 +33,7 @@ let labelsReadyPromise;
 
 const STATUSES = new Set(["Lead","Appointment Set","Drawing Board","Ready to Buy","Sold","Production","Completed","On Hold","Archived"]);
 
-const FILE_KINDS = new Set(["photo","job_document","resource","presentation","proposal","agreement","signatures"]);
+const FILE_KINDS = new Set(["vision_board","photo","job_document","resource","presentation","proposal","agreement","signatures"]);
 
 
 export const GOVERNMENT_PROJECT_LABEL = "Government project";
