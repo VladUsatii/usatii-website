@@ -46,7 +46,7 @@ export default function CustomerVisionBoard({customer,onUpdate}) {
 
   return <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
     <h2 className="text-lg font-bold">Vision Board</h2>
-    <p className="mt-1 text-sm text-slate-600">Create a USATII PDF from the included products and their photos. Pricing stays off the board.</p>
+    <p className="mt-1 text-sm text-slate-600">Generate a landscape PDF with product photos, captions, and signature and date lines.</p>
     <div className="mt-5 grid gap-5 lg:grid-cols-2">
       <div>
         <label className="block text-sm font-semibold">Estimate
@@ -77,7 +77,7 @@ export default function CustomerVisionBoard({customer,onUpdate}) {
             }}/>
             {preview ? <img src={preview} alt="Workflow preview" className="max-h-48 w-full object-contain"/> : <ImagePlus className="mb-3 text-violet-700"/>}
             <span className="font-semibold text-violet-800">{workflow?"Replace image":"Choose workflow image"}</span>
-            <span className="text-xs text-slate-500">PNG, JPG or WebP up to 4 MB · Landscape recommended</span>
+            <span className="text-xs text-slate-500">PNG, JPG or WebP up to 4 MB · Fits the right half without cropping</span>
           </label>
           {workflow && <button disabled={busy} type="button" onClick={()=>setWorkflow(null)} aria-label="Remove workflow image" className="absolute right-2 top-2 rounded-full border bg-white p-1"><X size={16}/></button>}
         </div>

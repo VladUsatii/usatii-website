@@ -24,7 +24,7 @@ export async function generateVisionBoard({customer, actorId, estimateId, workfl
   }
   const project = customer.jobName || customer.name;
   const title = `Vision Board — ${estimate?.title || project}`;
-  const pdf = await renderVisionBoard({project,operator:customer.name,materials,workflow});
+  const pdf = await renderVisionBoard({project,materials,workflow});
   const name = `vision-board-${customer.id}-${Date.now()}.pdf`;
   const storageKey = customerPdfKey({customerId:customer.id,fileName:name});
   await writeCustomerObject(storageKey,pdf,{contentType:"application/pdf"});
