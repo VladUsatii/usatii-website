@@ -828,6 +828,7 @@ export function CustomerPdfEditor({ customerId, entryId, endpointOverride="", si
       if (invoice && body.action === "submit") {
         resetAnnotations();
         setMessage(invoice.status === "sent" ? "Agreement signed. PayPal invoice sent to " + invoice.email + "."
+          : invoice.status === "estimate" ? "Agreement signed. PayPal billing is already linked to the estimate."
           : invoice.status === "not_due" ? "Agreement signed. No payment due."
           : "Agreement signed. " + (invoice.message || "Check invoice delivery under Customers → Agreement."));
         return;
@@ -934,11 +935,11 @@ export function CustomerPdfEditor({ customerId, entryId, endpointOverride="", si
             Signature
           </button>}
           {agreement && !signingOnly && <label className="grid gap-1 text-xs font-semibold">
-            Operator billing email
-            <input type="email" className="rounded-lg border px-3 py-2 text-sm" placeholder="operator@example.com"
+            Operator billing emails · First address bills, others receive CCs
+            <input type="email" multiple className="rounded-lg border px-3 py-2 text-sm" placeholder="client@example.com, billing@example.com"
               value={billingEmail ?? state.customer.email ?? ""} disabled={saving}
               onChange={event=>setBillingEmail(event.target.value)}/>
-            <span className="font-normal">{(billingEmail ?? state.customer.email)?.trim() ? "PayPal will send the invoice on submission." : "No email yet. The invoice will wait."}</span>
+            <span className="font-normal">{(billingEmail ?? state.customer.email)?.trim() ? "Separate emails with commas. PayPal sends on submission." : "No email yet. The invoice will wait."}</span>
           </label>}
           {agreement && !signingOnly && <button type="button" disabled={!dirty || saving} onClick={()=>post({ action: "save_draft", baseVersionId: state.entry.currentVersionId, annotations })} className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-40">{saving?<Loader2 className="h-4 w-4 animate-spin"/>:<Save className="h-4 w-4"/>}{saving?"Saving…":"Save"}</button>}
           {(!agreement || (formFields.length>0 && !choiceError && missingRequiredFields.length===0 && annotations.some(item=>item.fieldType==="signature"))) && <button

@@ -100,7 +100,7 @@ export function pdfEditorState(customer, entryId) {
       id: customer.id,
       name: customer.name,
       jobName: customer.jobName,
-      email: customer.email || "",
+      email: customer.email?.endsWith(".invalid") ? "" : customer.email || "",
     },
     entry: {
       id: entry.id,

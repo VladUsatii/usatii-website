@@ -150,6 +150,38 @@ test('generate, reopen, convert and save a draft without R2', async t => {
   const saved = (await store.getCustomer(1)).entries.find(row=>row.id===board.id);
   assert.equal(await pages(saved.storageKey),1);
   assert.equal(await pages((await generateVisionBoard({...boardInput,estimateId:null})).storageKey),1);
+  // Explicit send from a separate estimate, then resend and later sign it.
+  const direct = await store.createEntry("1",{type:"note",title:"Test estimate",metadata:customer.entries[0].metadata},"3");
+  let draftInvoice, reminders=0, requests=0;
+  globalThis.fixture.paypal = async (path,body,key,method)=>{
+    requests++;
+    if(path==="search-invoices") return {items:[]};
+    if(path==="invoices"){
+      draftInvoice={...body,id:"INV2-DIRECT",status:"DRAFT",amount:{currency_code:"USD",value:"35.00"}};
+      return draftInvoice;
+    }
+    if(path==="invoices/INV2-DIRECT") return draftInvoice;
+    if(path.endsWith("/send")) {draftInvoice.status="SENT";return {};}
+    if(method==="PUT") {draftInvoice={...draftInvoice,...body};return {};}
+    if(path.endsWith("/remind")) {reminders++;return {};}
+    throw new Error("Unknown PayPal operation");
+  };
+  const manual = {requestId:crypto.randomUUID(),recipients:["buyer@example.com","accounting@example.com"]};
+  const first = await deliverAgreementInvoice("1",direct.id,{manual});
+  assert.equal(first.status,"sent");
+  assert.deepEqual(draftInvoice.additional_recipients,["accounting@example.com"]);
+  assert.equal(await deliverAgreementInvoice("1",direct.id,{manual}),null);
+  const resent = await deliverAgreementInvoice("1",direct.id,{manual:{requestId:crypto.randomUUID(),recipients:["buyer@example.com","other@example.com"]}});
+  assert.equal(resent.id,first.id);
+  assert.deepEqual(draftInvoice.additional_recipients,["other@example.com"]);
+  assert.equal(reminders,1);
+  const beforeSigning=requests;
+  const directArgs={...args,estimateId:direct.id};
+  const directProposal=await generateCustomerProposal(directArgs);
+  const directAgreement=await generateCustomerAgreement({...directArgs,proposalId:directProposal.id});
+  const after = await submitCustomerAgreement({...submit,customer:await store.getCustomer("1"),entry:directAgreement});
+  assert.equal(after.metadata.paypalInvoice.status,"estimate");
+  assert.equal(requests,beforeSigning);
   const key = customerPdfKey({customerId:'1',fileName:'large.pdf'});
   const bytes = Buffer.alloc(1100000, 5);
   await writeCustomerObject(key,bytes);

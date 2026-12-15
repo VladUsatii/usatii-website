@@ -43,6 +43,7 @@ export function actionForRequest(method, path) {
 
 export function additionalPageRequirements(path) {
   const requirements = [];
+  if (/\/customers\/[^/]+\/entries\/[^/]+\/invoice$/.test(path)) requirements.push(["invoices", "write"]);
   if (/\/measurements\/[^/]+\/permit(?:\/|$)/.test(path)) requirements.push(["customers", "view"]);
   if (path.startsWith("/api/ai/installer-review")) requirements.push(["installers", "view"]);
   if (path === "/api/dashboard/live-chat/convert") requirements.push(["customers", "write"]);

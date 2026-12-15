@@ -65,3 +65,10 @@ test("an existing draft addressed to someone else cannot be sent",async()=>{
   }),/differs/);
   assert.deepEqual(calls,["invoices/INV2-TEST"]);
 });
+
+test("recipient list accepts pasted addresses, deduplicates and enforces PayPal CC limits", async()=>{
+  const {invoiceRecipients} = await import("../../src/lib/paypal-recipients.js");
+  assert.deepEqual(invoiceRecipients("Buyer@example.com, buyer@example.com;\nbilling@example.com"),["buyer@example.com","billing@example.com"]);
+  assert.throws(()=>invoiceRecipients("bad address"),/valid email/);
+  assert.throws(()=>invoiceRecipients(Array.from({length:102},(_,i)=>i+"@example.com")),/100 CC/);
+});

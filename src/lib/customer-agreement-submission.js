@@ -1,3 +1,4 @@
+import { invoiceRecipients } from "./paypal-recipients.js";
 import { deliverAgreementInvoice } from "./agreement-invoice-delivery.js";
 import { pdfStorage } from "@/lib/customer-pdf-storage";
 import 'server-only';
@@ -24,11 +25,10 @@ export async function submitCustomerAgreement({customer, entry, annotations, bas
   const versionId=randomUUID(),storageKey=customerPdfKey({customerId:customer.id,fileId:`agreement-${versionId}`,fileName:'signed-agreement-pack.pdf'});
   const signedAt=now.toISOString(),sha256=createHash('sha256').update(bytes).digest('hex');
   const email = String(actor.id && billingEmail !== undefined ? billingEmail : customer.email || entry.metadata.signatureInvite?.email || (!actor.id && actor.email) || "").trim();
-  if (email && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email)) {
-    throw Object.assign(new Error("Check the Operator billing email or leave it blank to invoice later."),{code:"VALIDATION"});
-  }
-  const paypalInvoice = Number(entry.metadata.estimateSnapshot?.metadata?.total) > 0
-    ? {status:"pending", email} : {status:"not_due"};
+  const recipients = email && !email.endsWith(".invalid") ? invoiceRecipients(email) : [];
+  const alreadyBilled = customer.entries.find(row=>row.id===String(entry.metadata.sourceEstimateId) && row.metadata?.paypalInvoice);
+  const paypalInvoice = alreadyBilled ? {status:"estimate",sourceId:alreadyBilled.id} : Number(entry.metadata.estimateSnapshot?.metadata?.total) > 0
+    ? {status:"pending", email:recipients[0] || "", recipients} : {status:"not_due"};
   const metadata={...entry.metadata,paypalInvoice,storage:pdfStorage(storageKey),pdfDraft:null,signatureStatus:'signed',signedAt,signatureCount:fields.filter(field=>['signature','initials'].includes(field.fieldType)).length,
     pdfCurrentVersionId:versionId,pdfVersions:[...(entry.metadata.pdfVersions || [{id:'original',storageKey:entry.storageKey,sizeBytes:entry.sizeBytes,createdAt:entry.createdAt,label:'Unsigned Agreement'}]),{id:versionId,storageKey,sizeBytes:bytes.length,createdAt:signedAt,label:'Submitted signed pack'}],
     agreementSubmission:{status:'submitted',repSigned,operatorSigned:true,signedAt,sha256,representative,operator:actor.id?{name:customer.name}:{name:actor.name,email:actor.email},completedFieldIds:fields.map(field=>field.fieldId)},

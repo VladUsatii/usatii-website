@@ -816,10 +816,10 @@ export async function getPayPalRevenueSnapshot({
   };
 }
 
-export function agreementPayPalRequest(path, body, requestId) {
+export function agreementPayPalRequest(path, body, requestId, method) {
   const base = getPayPalBaseUrl();
   if (base !== SANDBOX_BASE_URL && !(base === LIVE_BASE_URL && process.env.VERCEL_ENV === 'production')) {
     throw new PayPalConfigError('Live agreement invoices require a production deployment.');
   }
-  return paypalRequest('/v2/invoicing/' + path, {method: body ? 'POST' : 'GET', body, requestId});
+  return paypalRequest('/v2/invoicing/' + path, {method: method || (body ? 'POST' : 'GET'), body, requestId});
 }
